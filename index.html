@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shadow School 2D - Side-View Horror Escape</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #020305;
+            color: #e2e8f0;
+            font-family: 'Chakra Petch', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Full-viewport responsive wrapper from ตัว 3: fills landscape smoothly & adapts cleanly in portrait */
+        #game-shell {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            max-width: 100vw;
+            max-height: 100dvh;
+            background: #040508;
+            overflow: hidden;
+        }
+
+        @media (max-aspect-ratio: 4/3) {
+            #game-shell {
+                width: 100vw;
+                height: 100dvh;
+                max-width: 100vw;
+                max-height: 100dvh;
+            }
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Retro CRT Scanline & Vignette */
+        .crt-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                radial-gradient(circle, rgba(0,0,0,0) 58%, rgba(0,0,0,0.88) 100%);
+            background-size: 100% 4px, 100% 100%;
+            z-index: 10;
+        }
+
+        /* HUD Top Bar (ตัว 3 screen/HUD layout) */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 20;
+            gap: 8px;
+        }
+
+        .hud-left-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 68%;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            background: rgba(8, 10, 15, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 6px 11px;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: clamp(10px, 1.5vw, 12px);
+            font-weight: 600;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+        }
+
+        .bar-bg {
+            width: clamp(46px, 7vw, 76px);
+            height: 8px;
+            background: #1e293b;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.1s linear;
+        }
+
+        #hp-bar { background: linear-gradient(90deg, #991b1b, #ef4444); width: 100%; }
+        #stamina-bar { background: linear-gradient(90deg, #0369a1, #38bdf8); width: 100%; }
+        #battery-bar { background: linear-gradient(90deg, #b45309, #facc15); width: 100%; }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: clamp(10px, 1.4vw, 11px);
+            font-weight: 700;
+        }
+
+        .pill-badge {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 3px 8px;
+            border-radius: 999px;
+            color: #e2e8f0;
+        }
+
+        .pill-light-on {
+            border-color: rgba(250, 204, 21, 0.55);
+            color: #fef08a;
+        }
+
+        .pill-light-off {
+            border-color: rgba(148, 163, 184, 0.35);
+            color: #94a3b8;
+        }
+
+        .hud-right-cluster {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .objective-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(8, 10, 15, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 6px 11px;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .floor-badge {
+            background: #1e293b;
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: clamp(10px, 1.4vw, 12px);
+            font-weight: 700;
+        }
+
+        .key-count {
+            font-size: clamp(12px, 1.8vw, 15px);
+            font-weight: 700;
+            color: #facc15;
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+        }
+
+        .lives-display {
+            font-size: clamp(11px, 1.5vw, 14px);
+            letter-spacing: 1px;
+        }
+
+        /* Top-Right Look-Ahead Joystick (ตัว 3) */
+        #look-joystick {
+            position: relative;
+            width: clamp(54px, 7.5vw, 68px);
+            height: clamp(54px, 7.5vw, 68px);
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            border: 2px solid rgba(250, 204, 21, 0.45);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+            cursor: grab;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+
+        #look-knob {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #eab308);
+            color: #090d16;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+            transition: transform 0.04s linear;
+            pointer-events: none;
+        }
+
+        .look-hint {
+            font-size: 9px;
+            color: #cbd5e1;
+            margin-top: 2px;
+            pointer-events: none;
+            line-height: 1;
+        }
+
+        /* Context Interaction & Event Toast Prompt */
+        #action-prompt {
+            position: absolute;
+            top: clamp(54px, 11vh, 76px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.88);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: clamp(11px, 1.6vw, 13px);
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 25;
+            display: none;
+            white-space: nowrap;
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.25);
+        }
+
+        #event-banner {
+            position: absolute;
+            top: clamp(84px, 16vh, 108px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(127, 29, 29, 0.9);
+            border: 1px solid #fca5a5;
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: clamp(10px, 1.4vw, 13px);
+            font-weight: 700;
+            pointer-events: none;
+            z-index: 26;
+            display: none;
+            white-space: nowrap;
+        }
+
+        /* Touch Controls (ตัว 3 screen layout) */
+        #touch-controls {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 12px 16px 14px 16px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, clamp(44px, 6.2vw, 56px));
+            grid-template-rows: repeat(2, clamp(44px, 6.2vw, 56px));
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .action-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: flex-end;
+            gap: 8px;
+            max-width: 56%;
+            pointer-events: auto;
+        }
+
+        .ctrl-btn {
+            width: clamp(48px, 6.8vw, 60px);
+            height: clamp(48px, 6.8vw, 60px);
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 2px solid rgba(255, 255, 255, 0.24);
+            color: #f8fafc;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(9px, 1.3vw, 11px);
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+            transition: transform 0.05s, background 0.1s, border-color 0.1s;
+            cursor: pointer;
+            touch-action: none;
+            line-height: 1.1;
+        }
+
+        .dpad-btn {
+            width: 100%;
+            height: 100%;
+            font-size: clamp(14px, 2.2vw, 18px);
+        }
+
+        .ctrl-btn:active, .ctrl-btn.active {
+            transform: scale(0.92);
+            background: rgba(250, 204, 21, 0.28);
+            border-color: #facc15;
+            color: #fef08a;
+        }
+
+        #btn-up { grid-column: 2; grid-row: 1; border-color: rgba(56, 189, 248, 0.45); }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 2; border-color: rgba(56, 189, 248, 0.45); }
+        #btn-right { grid-column: 3; grid-row: 2; }
+
+        .round-btn {
+            width: clamp(48px, 6.8vw, 60px);
+            height: clamp(48px, 6.8vw, 60px);
+            border-radius: 50%;
+        }
+
+        #btn-kick { border-color: rgba(251, 146, 60, 0.75); }
+        #btn-jump { border-color: rgba(74, 222, 128, 0.65); }
+        #btn-interact { border-color: rgba(250, 204, 21, 0.65); }
+        #btn-flashlight { border-color: rgba(56, 189, 248, 0.6); }
+        #btn-sprint { border-color: rgba(248, 113, 113, 0.65); }
+
+        .btn-sub {
+            font-size: 8px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        /* Portrait adaptation from ตัว 3 */
+        @media (orientation: portrait), (max-aspect-ratio: 1/1) {
+            #hud {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .hud-left-stack {
+                max-width: 58%;
+            }
+            .hud-group {
+                padding: 5px 8px;
+                gap: 5px 8px;
+            }
+            .bar-bg {
+                width: 42px;
+                height: 7px;
+            }
+            .objective-box {
+                padding: 5px 8px;
+                gap: 5px;
+                flex-direction: column;
+                align-items: flex-end;
+            }
+            #look-joystick {
+                width: 54px;
+                height: 54px;
+            }
+            #touch-controls {
+                padding: 10px 10px 14px 10px;
+                align-items: flex-end;
+            }
+            .dpad-cluster {
+                grid-template-columns: repeat(3, 44px);
+                grid-template-rows: repeat(2, 44px);
+                gap: 5px;
+            }
+            .action-cluster {
+                display: grid;
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 46px);
+                gap: 6px;
+                max-width: none;
+            }
+            .round-btn {
+                width: 46px;
+                height: 46px;
+            }
+            #btn-kick { grid-column: 1; grid-row: 1; }
+            #btn-jump { grid-column: 2; grid-row: 1; }
+            #btn-sprint { grid-column: 3; grid-row: 1; }
+            #btn-interact { grid-column: 2; grid-row: 2; }
+            #btn-flashlight { grid-column: 3; grid-row: 2; }
+        }
+
+        /* Overlay Screens (Start / Game Over / Win) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 4, 7, 0.94);
+            display: flex;
+            flex-direction: column;
+            justify-content: safe center;
+            align-items: center;
+            padding: 14px 18px;
+            text-align: center;
+            z-index: 50;
+            backdrop-filter: blur(6px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .title-glitch {
+            font-size: clamp(20px, 4vw, 38px);
+            font-weight: 700;
+            color: #ef4444;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 0 #0ea5e9, -2px 0 #dc2626;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .subtitle {
+            font-size: clamp(11px, 1.7vw, 14px);
+            color: #cbd5e1;
+            max-width: 680px;
+            line-height: 1.45;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(12px, 1.6vw, 15px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .mode-btn:hover {
+            border-color: #facc15;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.selected {
+            background: rgba(250, 204, 21, 0.18);
+            border-color: #facc15;
+            color: #fef08a;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+
+        .controls-guide {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 8px 14px;
+            margin-bottom: 12px;
+            font-size: clamp(10px, 1.45vw, 12px);
+            color: #94a3b8;
+            text-align: left;
+            max-width: 660px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 5px 14px;
+            flex-shrink: 0;
+        }
+
+        .controls-guide b {
+            color: #facc15;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #fff;
+            border: 2px solid #fca5a5;
+            padding: 9px 28px;
+            font-size: clamp(13px, 2vw, 16px);
+            font-weight: 700;
+            font-family: 'Chakra Petch', sans-serif;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
+            transition: transform 0.1s, box-shadow 0.2s;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 28px rgba(239, 68, 68, 0.8);
+        }
+
+        .primary-btn:active {
+            transform: scale(0.96);
+        }
+
+        .win-title {
+            color: #22c55e;
+            text-shadow: 0 0 18px rgba(34, 197, 94, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-shell">
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="crt-overlay"></div>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-left-stack">
+                <div class="hud-group">
+                    <div class="stat-item">
+                        <span class="lives-display" id="lives-display">❤️❤️❤️</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">เลือด</span>
+                        <div class="bar-bg"><div id="hp-bar" class="bar-fill"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">แรง</span>
+                        <div class="bar-bg"><div id="stamina-bar" class="bar-fill"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">ไฟฉาย</span>
+                        <div class="bar-bg"><div id="battery-bar" class="bar-fill"></div></div>
+                    </div>
+                </div>
+
+                <div class="status-badges">
+                    <span class="pill-badge pill-light-on" id="light-badge-pill">💡 ไฟเปิด</span>
+                    <span class="pill-badge" id="kick-pill">🦵 ถีบ: พร้อม</span>
+                </div>
+            </div>
+
+            <div class="hud-right-cluster">
+                <div class="objective-box">
+                    <div class="floor-badge" id="orientation-badge">แนวนอน</div>
+                    <div class="floor-badge" id="floor-indicator">ชั้น 1</div>
+                    <div class="key-count" id="key-status">💰 0 / 3</div>
+                </div>
+
+                <!-- Top-Right Look-Ahead Joystick -->
+                <div id="look-joystick" title="ลากซ้าย-ขวาเพื่อมองไกลขึ้น 2 เท่า">
+                    <div id="look-knob">👀</div>
+                    <div class="look-hint">มองไกล</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Prompt & Event Toast -->
+        <div id="action-prompt">กด [โต้ตอบ]</div>
+        <div id="event-banner"></div>
+
+        <!-- On-Screen Touch Controls -->
+        <div id="touch-controls">
+            <div class="dpad-cluster">
+                <button class="ctrl-btn dpad-btn" id="btn-up">▲</button>
+                <button class="ctrl-btn dpad-btn" id="btn-left">◀</button>
+                <button class="ctrl-btn dpad-btn" id="btn-down">▼</button>
+                <button class="ctrl-btn dpad-btn" id="btn-right">▶</button>
+            </div>
+
+            <div class="action-cluster">
+                <button class="ctrl-btn round-btn" id="btn-jump">
+                    <span>🦘</span>
+                    <span>กระโดด</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-kick">
+                    <span>🦶</span>
+                    <span>ถีบ</span>
+                    <span class="btn-sub" id="kick-cd-label">พร้อม</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-flashlight">
+                    <span>🔦</span>
+                    <span>ไฟฉาย</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-interact">
+                    <span>🖐️</span>
+                    <span>เปิด-ซ่อน</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-sprint">
+                    <span>⚡</span>
+                    <span>วิ่งเร็ว</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Start Menu Screen -->
+        <div id="start-screen" class="overlay-screen">
+            <div class="title-glitch">SHADOW SCHOOL 2D : ลุงผีอีสาน</div>
+            <p class="subtitle">
+                สวมบท <b>โจรชุดดำ 🥷</b> บุกโรงเรียนร้าง 3 ชั้น เก็บ <b>ถุงเงิน 💰</b> ให้ครบแล้วตามเส้นแสงสีขาวกลับไปประตูชั้น 1!<br>
+                ระวัง <b>ลุงผีอีสานหลังค่อมตาแดง</b> ถือไม้ค้ำยัน (5 ทีตาย) — ตอนไฟเปิดอย่าเผลอถีบลุงตอนลุงยังไม่เห็น ไม่งั้นลุงหัวร้อนควักลูกซองยิง!
+            </p>
+
+            <div class="mode-selector">
+                <button class="mode-btn selected" data-mode="easy">🟢 ง่าย (3 ถุงเงิน)</button>
+                <button class="mode-btn" data-mode="medium">🟡 ปานกลาง (5 ถุงเงิน)</button>
+                <button class="mode-btn" data-mode="hard">🔴 ยาก (10 ถุงเงิน)</button>
+            </div>
+
+            <div class="controls-guide">
+                <div><b>A / D หรือ ◀ / ▶:</b> เดินซ้าย-ขวา</div>
+                <div><b>W / S หรือ ▲ / ▼:</b> ขึ้น-ลงบันได</div>
+                <div><b>Space / ปุ่มกระโดด:</b> กระโดดข้ามสิ่งกีดขวาง</div>
+                <div><b>K / ปุ่มถีบ:</b> ถีบลุงสตั้น 5–8 วิ / ผลักลังไม้</div>
+                <div><b>Shift / E / F:</b> วิ่งเร็ว / เปิด-ซ่อน / ไฟฉาย</div>
+                <div><b>จอยขวาบน (👀):</b> ลากซ้าย-ขวา มองไกล 2 เท่า</div>
+            </div>
+            <button class="primary-btn" id="start-btn">เริ่มปล้นโรงเรียนร้าง</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameover-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch">โจรสิ้นท่า...</div>
+            <p class="subtitle" id="gameover-reason">คุณเสียชีวิตครบ 3 ครั้งในโรงเรียนร้าง</p>
+            <button class="primary-btn" id="retry-btn">กลับสู่หน้าเลือกโหมด</button>
+        </div>
+
+        <!-- Win Screen -->
+        <div id="win-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch win-title">ปล้นสำเร็จ!</div>
+            <p class="subtitle" id="win-stats">คุณกวาดถุงเงินครบและหนีออกจากโรงเรียนร้างได้สำเร็จ</p>
+            <button class="primary-btn" id="win-retry-btn">เล่นอีกรอบ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * SHADOW SCHOOL 2D - ISAN GHOST UNCLE EDITION
+ * Screen layout & responsive viewport from ตัว 3 + Uncle design & gameplay from ตัว 4
+ * ============================================================================
+ */
+
+// --- 1. PROCEDURAL WEB AUDIO + ISAN VOICE SYNTHESIS ENGINE ---
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.lastStepTime = 0;
+        this.lastUncleStepTime = 0;
+        this.lastHeartbeatTime = 0;
+        this.lastSpeechTime = 0;
+        this.droneStarted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+        this.enabled = true;
+        if (!this.droneStarted) {
+            this.startAmbientDrone();
+            this.droneStarted = true;
+        }
+
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                const unlockUtter = new SpeechSynthesisUtterance(' ');
+                unlockUtter.volume = 0;
+                window.speechSynthesis.speak(unlockUtter);
+            }
+        } catch (err) {}
+    }
+
+    startAmbientDrone() {
+        if (!this.ctx) return;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'sine';
+        osc1.frequency.value = 42;
+        osc2.frequency.value = 44.5;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 110;
+        gain.gain.value = 0.038;
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start();
+        osc2.start();
+    }
+
+    synthesizeUncleVoice(text, volumeRatio = 1.0, emotion = 'normal') {
+        if (!this.enabled || !this.ctx || volumeRatio <= 0.02) return;
+        const now = this.ctx.currentTime;
+
+        const clean = text.replace(/[!?.ๆ]+/g, ' ').trim();
+        const chunks = clean.split(/\s+/).filter(Boolean);
+        let syllables = [];
+        for (const word of chunks) {
+            const count = Math.max(1, Math.min(4, Math.ceil(word.length / 3.4)));
+            for (let i = 0; i < count; i++) {
+                syllables.push(word);
+            }
+        }
+        if (syllables.length === 0) syllables = ['อือ'];
+        syllables = syllables.slice(0, 10);
+
+        const vowelFormants = [
+            { f1: 680, f2: 1120 },
+            { f1: 420, f2: 1850 },
+            { f1: 460, f2: 860 },
+            { f1: 540, f2: 1380 }
+        ];
+
+        const isAngry = emotion === 'angry' || text.includes('!');
+        const basePitch = isAngry ? 108 : 88;
+        const stepDur = isAngry ? 0.145 : 0.175;
+        const masterVol = Math.min(0.42, Math.max(0.06, volumeRatio * (isAngry ? 0.38 : 0.28)));
+
+        const noiseLen = Math.floor(this.ctx.sampleRate * 0.14);
+        const noiseBuf = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+        const nData = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+            nData[i] = (Math.random() * 2 - 1) * 0.35;
+        }
+
+        syllables.forEach((syl, idx) => {
+            const t0 = now + idx * stepDur;
+            const dur = stepDur * 0.84;
+            const form = vowelFormants[(idx + syl.length) % vowelFormants.length];
+
+            const glottal = this.ctx.createOscillator();
+            const sub = this.ctx.createOscillator();
+            glottal.type = 'sawtooth';
+            sub.type = 'triangle';
+
+            const pitchJitter = ((idx % 3) - 1) * 7 + (isAngry ? 10 : 0);
+            const startF = basePitch + pitchJitter;
+            const endF = isAngry ? startF * 1.12 : startF * 0.88;
+
+            glottal.frequency.setValueAtTime(startF, t0);
+            glottal.frequency.exponentialRampToValueAtTime(Math.max(55, endF), t0 + dur);
+
+            sub.frequency.setValueAtTime(startF * 0.5, t0);
+            sub.frequency.exponentialRampToValueAtTime(Math.max(32, endF * 0.5), t0 + dur);
+
+            const f1Filter = this.ctx.createBiquadFilter();
+            f1Filter.type = 'bandpass';
+            f1Filter.frequency.setValueAtTime(form.f1, t0);
+            f1Filter.Q.value = 5.5;
+
+            const f2Filter = this.ctx.createBiquadFilter();
+            f2Filter.type = 'bandpass';
+            f2Filter.frequency.setValueAtTime(form.f2, t0);
+            f2Filter.Q.value = 6.5;
+
+            const rasp = this.ctx.createBufferSource();
+            rasp.buffer = noiseBuf;
+            const raspFilter = this.ctx.createBiquadFilter();
+            raspFilter.type = 'bandpass';
+            raspFilter.frequency.value = 950;
+            raspFilter.Q.value = 2.0;
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.001, t0);
+            env.gain.linearRampToValueAtTime(masterVol, t0 + 0.02);
+            env.gain.setValueAtTime(masterVol * 0.85, t0 + dur * 0.65);
+            env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+            const raspGain = this.ctx.createGain();
+            raspGain.gain.setValueAtTime(masterVol * 0.22, t0);
+            raspGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+            glottal.connect(f1Filter);
+            glottal.connect(f2Filter);
+            sub.connect(f1Filter);
+
+            f1Filter.connect(env);
+            f2Filter.connect(env);
+            env.connect(this.ctx.destination);
+
+            rasp.connect(raspFilter);
+            raspFilter.connect(raspGain);
+            raspGain.connect(this.ctx.destination);
+
+            glottal.start(t0);
+            sub.start(t0);
+            rasp.start(t0);
+
+            glottal.stop(t0 + dur + 0.01);
+            sub.stop(t0 + dur + 0.01);
+            rasp.stop(t0 + dur + 0.01);
+        });
+    }
+
+    speakIsan(text, volumeRatio = 1.0, force = false) {
+        if (!text) return;
+        const now = performance.now();
+        if (!force && now - this.lastSpeechTime < 1400) return;
+        this.lastSpeechTime = now;
+
+        ghost.speechText = text;
+        ghost.speechTimer = Math.max(2.2, Math.min(3.8, text.length * 0.14));
+
+        const isAngry = text.includes('!') || ghost.hasShotgun || ghost.state === 'CHASE';
+        this.synthesizeUncleVoice(text, volumeRatio, isAngry ? 'angry' : 'normal');
+
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'th-TH';
+                utter.pitch = 0.52;
+                utter.rate = 0.85;
+                utter.volume = Math.max(0.15, Math.min(1.0, volumeRatio));
+
+                const voices = window.speechSynthesis.getVoices();
+                const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('th'));
+                if (thVoice) utter.voice = thVoice;
+
+                window.speechSynthesis.speak(utter);
+            }
+        } catch (err) {}
+    }
+
+    playFootstep(isSprinting) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const interval = isSprinting ? 0.24 : 0.44;
+        if (now - this.lastStepTime < interval) return;
+        this.lastStepTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isSprinting ? 115 : 85, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.07);
+
+        gain.gain.setValueAtTime(isSprinting ? 0.12 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    }
+
+    playUncleFootstep(volumeScale, onStairs = false) {
+        if (!this.enabled || !this.ctx || volumeScale <= 0.02) return;
+        const now = this.ctx.currentTime;
+        const interval = onStairs ? 0.68 : 0.52;
+        if (now - this.lastUncleStepTime < interval) return;
+        this.lastUncleStepTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(onStairs ? 78 : 65, now);
+        osc.frequency.exponentialRampToValueAtTime(26, now + 0.11);
+
+        const vol = Math.min(0.32, volumeScale * 0.28);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+
+        const tap = this.ctx.createOscillator();
+        const tapGain = this.ctx.createGain();
+        tap.type = 'triangle';
+        tap.frequency.setValueAtTime(240, now + 0.14);
+        tap.frequency.exponentialRampToValueAtTime(95, now + 0.19);
+        tapGain.gain.setValueAtTime(vol * 0.65, now + 0.14);
+        tapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        tap.connect(tapGain);
+        tapGain.connect(this.ctx.destination);
+        tap.start(now + 0.14);
+        tap.stop(now + 0.21);
+    }
+
+    playHeartbeat(intensity) {
+        if (!this.enabled || !this.ctx || intensity <= 0.05) return;
+        const now = this.ctx.currentTime;
+        const interval = Math.max(0.34, 1.18 - intensity * 0.78);
+        if (now - this.lastHeartbeatTime < interval) return;
+        this.lastHeartbeatTime = now;
+
+        const beat = (delay, vol) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(56, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(26, now + delay + 0.12);
+
+            gain.gain.setValueAtTime(vol * intensity, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.13);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.14);
+        };
+
+        beat(0, 0.30);
+        beat(0.16, 0.18);
+    }
+
+    playClick() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.04);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    }
+
+    playDoor() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.linearRampToValueAtTime(88, now + 0.22);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+    }
+
+    playStairs() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [150, 185, 220].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.09, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.09);
+        });
+    }
+
+    playPickup() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.055);
+            osc.stop(now + idx * 0.055 + 0.17);
+        });
+    }
+
+    playKick(powerLevel = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 + powerLevel * 30, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.20);
+    }
+
+    playShotgun() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.30);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(920, now);
+        filter.frequency.exponentialRampToValueAtTime(110, now + 0.29);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+
+    playDamage() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(155, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.32);
+        gain.gain.setValueAtTime(0.30, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+    }
+}
+
+const sound = new SoundEngine();
+
+// --- 2. BUILDING ARCHITECTURE (3-FLOOR SIDE-VIEW SCHOOL) ---
+const BUILDING_WIDTH = 2200;
+const FLOOR_HEIGHT = 210;
+const NUM_FLOORS = 3; // Floor 0 = ชั้น 1, Floor 1 = ชั้น 2, Floor 2 = ชั้น 3
+const EXIT_X = 110;
+const ROOM_SPAN = 420;
+
+const DIFFICULTIES = {
+    easy:   { label: 'ง่าย',     bags: 3,  finalBagShotgun: false, walkSpeed: 76, chaseSpeed: 136 },
+    medium: { label: 'ปานกลาง', bags: 5,  finalBagShotgun: true,  walkSpeed: 84, chaseSpeed: 148 },
+    hard:   { label: 'ยาก',      bags: 10, finalBagShotgun: true,  walkSpeed: 92, chaseSpeed: 160 }
+};
+
+let selectedDifficulty = 'easy';
+
+const STAIRS = [
+    { x: 460, fromFloor: 0, toFloor: 1 },
+    { x: 1740, fromFloor: 0, toFloor: 1 },
+    { x: 1100, fromFloor: 1, toFloor: 2 },
+    { x: 320, fromFloor: 1, toFloor: 2 }
+];
+
+const LOCKERS = [
+    { floor: 0, x: 740 },
+    { floor: 0, x: 1480 },
+    { floor: 1, x: 640 },
+    { floor: 1, x: 1520 },
+    { floor: 2, x: 520 },
+    { floor: 2, x: 1680 }
+];
+
+const CEILING_LIGHTS = [
+    { floor: 0, x: 260, phase: 0.2 },
+    { floor: 0, x: 920, phase: 1.7 },
+    { floor: 0, x: 1580, phase: 3.1 },
+    { floor: 1, x: 480, phase: 0.9 },
+    { floor: 1, x: 1100, phase: 2.4 },
+    { floor: 1, x: 1850, phase: 4.0 },
+    { floor: 2, x: 380, phase: 1.2 },
+    { floor: 2, x: 1100, phase: 3.5 },
+    { floor: 2, x: 1820, phase: 0.5 }
+];
+
+const ISAN_LINES = {
+    firstSpot: 'มึงเป็นใผ',
+    playerSprintAway: 'มึงสิไปใส',
+    escaped: 'มันไปใสว่ะ',
+    reSpot: ['หยุดแมะ', 'กูเจอะแล้ว'],
+    idleRandom: [
+        'ไผมาเดินแถวนี้วะ',
+        'มืดคักแท้หนอคืนนี้',
+        'คือได้ยินเสียงกุกกักอยู่แถวนี้',
+        'อย่าให้กูพ้อเด้อ บักขี้ลัก',
+        'เวรยามกะบ่มีไผมาเปลี่ยน',
+        'เสียงหย่างไผอยู่ชั้นบนหั่นน่ะ'
+    ],
+    kickedProfanity: [
+        'บักห่ามึงเอ๊ย! ถีบหลังกูติ๊!',
+        'โอ๊ย บักปอบ! ถีบคนเฒ่าซ่ำนี่เลยติ๊!',
+        'มึงกล้าถีบกูติ! บักผีบ้า!'
+    ],
+    rageShotgun: 'มึงถีบกูตอนบ่ทันเห็นติ๊! เดี๋ยวเจอลูกซองกู!'
+};
+
+const raindrops = Array.from({ length: 70 }, () => ({
+    x: Math.random() * 140,
+    y: Math.random() * 110,
+    speed: 260 + Math.random() * 140
+}));
+
+// --- 3. GAME STATE & ENTITIES ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const lightCanvas = document.createElement('canvas');
+const lightCtx = lightCanvas.getContext('2d');
+
+let gameState = 'START';
+let bagsCollected = 0;
+let startTime = 0;
+let lastTimestamp = 0;
+let screenShake = 0;
+let damageFlash = 0;
+let stairCooldown = 0;
+let bannerTimer = 0;
+
+let schoolLightsOn = true;
+let lightToggleTimer = 11.0;
+
+let doors = [];
+let crates = [];
+let items = [];
+let muzzleFlashes = [];
+
+const player = {
+    x: EXIT_X + 35,
+    floor: 0,
+    z: 0,
+    vz: 0,
+    facing: 1,
+    speed: 175,
+    sprintSpeed: 295,
+    lives: 3,
+    hp: 100,
+    maxHp: 100,
+    stamina: 100,
+    maxStamina: 100,
+    exhausted: false,
+    energyTimer: 0,
+    kickCooldown: 0,
+    kickAnim: 0,
+    flashlightOn: true,
+    battery: 100,
+    maxBattery: 100,
+    isHiding: false,
+    invulnTimer: 0,
+    walkAnim: 0,
+    lookPan: 0
+};
+
+const ghost = {
+    x: 1800,
+    floor: 2,
+    facing: -1,
+    state: 'PATROL',
+    targetX: 800,
+    targetFloor: 2,
+    hasSpottedBefore: false,
+    wasChasing: false,
+    stunTimer: 0,
+    attackCooldown: 0,
+    swingAnim: 0,
+    doorBashTimer: 0,
+    stairProgress: 0,
+    stairFromFloor: 0,
+    stairToFloor: 0,
+    onStairs: false,
+    idleSpeechTimer: 4.0,
+    speechText: '',
+    speechTimer: 0,
+    hasShotgun: false,
+    rageFromUnseenKick: false,
+    shotCooldown: 0
+};
+
+const lookJoystick = {
+    active: false,
+    pointerId: null,
+    maxRadius: 18
+};
+
+const keysDown = {};
+const touchState = {
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    sprint: false
+};
+
+// --- 4. LEVEL & SPAWN HELPERS ---
+function showBanner(text, duration = 2.4) {
+    const el = document.getElementById('event-banner');
+    el.textContent = text;
+    el.style.display = 'block';
+    bannerTimer = duration;
+}
+
+function pickRandomSafeLocation(minDistFromPlayer = 620) {
+    for (let i = 0; i < 40; i++) {
+        const f = Math.floor(Math.random() * NUM_FLOORS);
+        const x = 180 + Math.random() * (BUILDING_WIDTH - 360);
+        const dist = Math.hypot(x - player.x, (f - player.floor) * 280);
+        if (dist >= minDistFromPlayer) {
+            return { floor: f, x };
+        }
+    }
+    return { floor: (player.floor + 2) % NUM_FLOORS, x: BUILDING_WIDTH - 240 };
+}
+
+function respawnPlayerRandomSpot() {
+    const spot = pickRandomSafeLocation(450);
+    player.floor = spot.floor;
+    player.x = spot.x;
+    player.z = 0;
+    player.vz = 0;
+    player.hp = 100;
+    player.stamina = 100;
+    player.exhausted = false;
+    player.isHiding = false;
+    player.invulnTimer = 1.6;
+    showBanner(`โจรเสียชีวิต! เหลือ ${player.lives} ชีวิต — สุ่มจุดเกิดใหม่ในโรงเรียน`, 2.6);
+}
+
+function resetGame() {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    bagsCollected = 0;
+    stairCooldown = 0;
+    schoolLightsOn = true;
+    lightToggleTimer = 10 + Math.random() * 4;
+    muzzleFlashes = [];
+
+    player.x = EXIT_X + 36;
+    player.floor = 0;
+    player.z = 0;
+    player.vz = 0;
+    player.facing = 1;
+    player.lives = 3;
+    player.hp = 100;
+    player.stamina = 100;
+    player.exhausted = false;
+    player.energyTimer = 0;
+    player.kickCooldown = 0;
+    player.kickAnim = 0;
+    player.flashlightOn = true;
+    player.battery = 100;
+    player.isHiding = false;
+    player.invulnTimer = 0;
+    player.walkAnim = 0;
+    player.lookPan = 0;
+    document.getElementById('look-knob').style.transform = 'translate(0px, 0px)';
+
+    const uSpot = pickRandomSafeLocation(680);
+    ghost.x = uSpot.x;
+    ghost.floor = uSpot.floor;
+    ghost.facing = -1;
+    ghost.state = 'PATROL';
+    ghost.targetX = 600;
+    ghost.targetFloor = uSpot.floor;
+    ghost.hasSpottedBefore = false;
+    ghost.wasChasing = false;
+    ghost.stunTimer = 0;
+    ghost.attackCooldown = 0;
+    ghost.swingAnim = 0;
+    ghost.doorBashTimer = 0;
+    ghost.onStairs = false;
+    ghost.stairProgress = 0;
+    ghost.idleSpeechTimer = 3.5;
+    ghost.speechText = '';
+    ghost.speechTimer = 0;
+    ghost.hasShotgun = false;
+    ghost.rageFromUnseenKick = false;
+    ghost.shotCooldown = 0;
+
+    doors = [
+        { id: 1, floor: 0, x: 580, isOpen: false },
+        { id: 2, floor: 0, x: 1320, isOpen: false },
+        { id: 3, floor: 1, x: 480, isOpen: false },
+        { id: 4, floor: 1, x: 960, isOpen: false },
+        { id: 5, floor: 1, x: 1640, isOpen: false },
+        { id: 6, floor: 2, x: 720, isOpen: false },
+        { id: 7, floor: 2, x: 1440, isOpen: false }
+    ];
+
+    crates = [
+        { floor: 0, x: 840, vx: 0 },
+        { floor: 0, x: 1620, vx: 0 },
+        { floor: 1, x: 780, vx: 0 },
+        { floor: 1, x: 1380, vx: 0 },
+        { floor: 2, x: 900, vx: 0 },
+        { floor: 2, x: 1560, vx: 0 }
+    ];
+
+    items = [];
+    const bagCount = cfg.bags;
+    for (let i = 0; i < bagCount; i++) {
+        const f = i % NUM_FLOORS;
+        const ratio = (i + 0.5) / bagCount;
+        const bx = Math.min(BUILDING_WIDTH - 120, Math.max(250, Math.round(250 + ratio * (BUILDING_WIDTH - 380))));
+        items.push({ type: 'BAG', floor: f, x: bx, collected: false });
+    }
+
+    [
+        { floor: 0, x: 1120 },
+        { floor: 1, x: 1220 },
+        { floor: 2, x: 420 },
+        { floor: 2, x: 1920 }
+    ].forEach(b => items.push({ type: 'BREAD', floor: b.floor, x: b.x, collected: false }));
+
+    [
+        { floor: 0, x: 1420 },
+        { floor: 1, x: 860 },
+        { floor: 2, x: 1240 }
+    ].forEach(e => items.push({ type: 'ENERGY', floor: e.floor, x: e.x, collected: false }));
+
+    [
+        { floor: 0, x: 1920 },
+        { floor: 1, x: 240 },
+        { floor: 2, x: 160 }
+    ].forEach(bat => items.push({ type: 'BATTERY', floor: bat.floor, x: bat.x, collected: false }));
+
+    updateHUD();
+    startTime = performance.now();
+}
+
+function updateOrientationBadge() {
+    const badge = document.getElementById('orientation-badge');
+    if (!badge) return;
+    badge.textContent = window.innerHeight > window.innerWidth ? 'แนวตั้ง' : 'แนวนอน';
+}
+
+function resizeCanvas() {
+    const shell = document.getElementById('game-shell');
+    const rect = shell.getBoundingClientRect();
+    canvas.width = Math.max(320, Math.round(rect.width || window.innerWidth));
+    canvas.height = Math.max(240, Math.round(rect.height || window.innerHeight));
+    lightCanvas.width = canvas.width;
+    lightCanvas.height = canvas.height;
+    updateOrientationBadge();
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 80));
+resizeCanvas();
+
+function getFloorGroundY(floorIdx) {
+    return (NUM_FLOORS - floorIdx) * FLOOR_HEIGHT;
+}
+
+// --- 5. COLLISION, PUSHING & LINE OF SIGHT ---
+function moveHorizontal(entity, dx, dt, isGhost = false) {
+    let nextX = entity.x + dx * dt;
+    const margin = 45;
+    nextX = Math.max(margin, Math.min(BUILDING_WIDTH - margin, nextX));
+
+    for (let door of doors) {
+        if (door.floor !== entity.floor || door.isOpen) continue;
+        const distBefore = entity.x - door.x;
+        const distAfter = nextX - door.x;
+        const hitRadius = 18;
+
+        if ((distBefore <= -hitRadius && distAfter > -hitRadius) ||
+            (distBefore >= hitRadius && distAfter < hitRadius)) {
+            if (isGhost) {
+                ghost.doorBashTimer += dt;
+                if (ghost.doorBashTimer >= 0.85) {
+                    door.isOpen = true;
+                    ghost.doorBashTimer = 0;
+                    sound.playDoor();
+                    if (ghost.floor === player.floor && Math.abs(ghost.x - player.x) < 600) {
+                        screenShake = 6;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    if (!isGhost && player.z < 32) {
+        for (let crate of crates) {
+            if (crate.floor !== entity.floor) continue;
+            if (Math.abs(nextX - crate.x) < 30) {
+                crate.vx += Math.sign(dx) * 90 * dt;
+                return false;
+            }
+        }
+    }
+
+    if (isGhost) ghost.doorBashTimer = 0;
+    entity.x = nextX;
+    return true;
+}
+
+function canUncleSeePlayer(maxRange) {
+    if (ghost.floor !== player.floor || player.isHiding) return false;
+
+    const dx = player.x - ghost.x;
+    const dist = Math.abs(dx);
+    if (dist > maxRange) return false;
+
+    const inFront = (ghost.facing === 1 && dx >= -10) || (ghost.facing === -1 && dx <= 10);
+    if (!inFront) return false;
+
+    const minX = Math.min(ghost.x, player.x);
+    const maxX = Math.max(ghost.x, player.x);
+    for (let door of doors) {
+        if (door.floor === ghost.floor && !door.isOpen && door.x > minX && door.x < maxX) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function getFlashlightBeamLength(floor, startX, facing, maxLen) {
+    let limit = maxLen;
+    if (facing === 1) {
+        limit = Math.min(limit, BUILDING_WIDTH - 25 - startX);
+        for (let door of doors) {
+            if (door.floor === floor && !door.isOpen && door.x > startX) {
+                limit = Math.min(limit, door.x - startX);
+            }
+        }
+    } else {
+        limit = Math.min(limit, startX - 25);
+        for (let door of doors) {
+            if (door.floor === floor && !door.isOpen && door.x < startX) {
+                limit = Math.min(limit, startX - door.x);
+            }
+        }
+    }
+    return Math.max(20, limit);
+}
+
+// --- 6. INTERACTIONS, JUMPING & KICKING ---
+function findNearbyInteractable() {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+
+    if (player.floor === 0 && Math.abs(player.x - EXIT_X) < 65) {
+        if (bagsCollected >= cfg.bags) {
+            return { type: 'EXIT_READY', label: 'เปิดประตูเหล็กหลบหนี!' };
+        } else {
+            return { type: 'EXIT_LOCKED', label: `ประตูถูกล็อก (ขาดถุงเงินอีก ${cfg.bags - bagsCollected} ถุง)` };
+        }
+    }
+
+    for (let door of doors) {
+        if (door.floor === player.floor && Math.abs(player.x - door.x) < 55) {
+            return {
+                type: 'DOOR',
+                door,
+                label: door.isOpen ? 'ปิดประตูไม้' : 'เปิดประตูไม้'
+            };
+        }
+    }
+
+    for (let locker of LOCKERS) {
+        if (locker.floor === player.floor && Math.abs(player.x - locker.x) < 48) {
+            return {
+                type: 'LOCKER',
+                locker,
+                label: player.isHiding ? 'ออกจากตู้ซ่อน' : 'ซ่อนตัวในตู้ล็อกเกอร์'
+            };
+        }
+    }
+
+    const stair = findNearbyStair(player.floor, player.x);
+    if (stair) {
+        const dirText = stair.fromFloor === player.floor ? 'ขึ้นบันได (▲)' : 'ลงบันได (▼)';
+        return { type: 'STAIR_HINT', label: `กด ${dirText}` };
+    }
+
+    return null;
+}
+
+function findNearbyStair(floor, x) {
+    for (let s of STAIRS) {
+        if ((s.fromFloor === floor || s.toFloor === floor) && Math.abs(x - s.x) < 52) {
+            return s;
+        }
+    }
+    return null;
+}
+
+function tryUseStairs(direction) {
+    if (stairCooldown > 0 || player.isHiding || player.z > 4) return;
+    for (let s of STAIRS) {
+        if (Math.abs(player.x - s.x) < 52) {
+            if (direction === 1 && s.fromFloor === player.floor) {
+                player.floor = s.toFloor;
+                stairCooldown = 0.35;
+                sound.playStairs();
+                updateHUD();
+                return;
+            }
+            if (direction === -1 && s.toFloor === player.floor) {
+                player.floor = s.fromFloor;
+                stairCooldown = 0.35;
+                sound.playStairs();
+                updateHUD();
+                return;
+            }
+        }
+    }
+}
+
+function triggerJump() {
+    if (gameState !== 'PLAYING' || player.isHiding) return;
+    if (player.z <= 0.1) {
+        player.vz = 430;
+    }
+}
+
+function triggerKick() {
+    if (gameState !== 'PLAYING' || player.isHiding || player.kickCooldown > 0) return;
+
+    const wantsSprint = touchState.sprint || keysDown['ShiftLeft'] || keysDown['ShiftRight'];
+    const isRunning = wantsSprint && (player.energyTimer > 0 || (!player.exhausted && player.stamina > 2));
+    const isJumping = player.z > 8;
+
+    let bonus = 0;
+    if (isRunning && isJumping) {
+        bonus = 3;
+    } else if (isRunning) {
+        bonus = 1;
+    }
+    const stunSecs = Math.min(8, 5 + bonus);
+
+    player.kickCooldown = 15.0;
+    player.kickAnim = 0.28;
+    sound.playKick(bonus);
+
+    for (let crate of crates) {
+        if (crate.floor === player.floor) {
+            const dx = crate.x - player.x;
+            if (Math.abs(dx) < 68 && dx * player.facing >= -10) {
+                crate.vx = player.facing * (320 + bonus * 70);
+            }
+        }
+    }
+
+    const dxUncle = ghost.x - player.x;
+    if (ghost.floor === player.floor && Math.abs(dxUncle) < 76 && dxUncle * player.facing >= -14) {
+        const kickedWhileUnseenInLight = schoolLightsOn && ghost.state !== 'CHASE';
+
+        ghost.state = 'STUNNED';
+        ghost.stunTimer = stunSecs;
+        ghost.onStairs = false;
+        ghost.x = Math.max(60, Math.min(BUILDING_WIDTH - 60, ghost.x + player.facing * (105 + bonus * 28)));
+
+        const profanity = ISAN_LINES.kickedProfanity[Math.floor(Math.random() * ISAN_LINES.kickedProfanity.length)];
+
+        if (kickedWhileUnseenInLight) {
+            ghost.hasShotgun = true;
+            ghost.rageFromUnseenKick = true;
+            ghost.hasSpottedBefore = true;
+            sound.speakIsan(ISAN_LINES.rageShotgun, 1.0, true);
+            showBanner(`⚠️ ลุงหัวร้อนจัด! หายสตั้นแล้วจะควักลูกซองไล่ยิงจนกว่าจะโดน 1 นัด! (${stunSecs}วิ)`, 3.0);
+        } else {
+            sound.speakIsan(profanity, 1.0, true);
+            showBanner(`🦶 ถีบลุงกระเด็น! สตั้น ${stunSecs} วินาที`, 2.0);
+        }
+    }
+}
+
+function triggerInteract() {
+    if (gameState !== 'PLAYING') return;
+
+    if (player.isHiding) {
+        player.isHiding = false;
+        sound.playDoor();
+        return;
+    }
+
+    const action = findNearbyInteractable();
+    if (!action) return;
+
+    if (action.type === 'DOOR') {
+        action.door.isOpen = !action.door.isOpen;
+        sound.playDoor();
+    } else if (action.type === 'LOCKER') {
+        player.isHiding = true;
+        player.x = action.locker.x;
+        sound.playDoor();
+    } else if (action.type === 'EXIT_READY') {
+        sound.playPickup();
+        winGame();
+    } else if (action.type === 'EXIT_LOCKED') {
+        sound.playClick();
+    }
+}
+
+function toggleFlashlight() {
+    if (gameState !== 'PLAYING') return;
+    if (player.battery > 0) {
+        player.flashlightOn = !player.flashlightOn;
+        sound.playClick();
+    }
+}
+
+// --- 7. ISAN GHOST UNCLE AI ---
+function updateGhost(dt, playerSprinting) {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+
+    if (ghost.speechTimer > 0) {
+        ghost.speechTimer -= dt;
+        if (ghost.speechTimer <= 0) ghost.speechText = '';
+    }
+    if (ghost.attackCooldown > 0) ghost.attackCooldown = Math.max(0, ghost.attackCooldown - dt);
+    if (ghost.swingAnim > 0) ghost.swingAnim = Math.max(0, ghost.swingAnim - dt);
+    if (ghost.shotCooldown > 0) ghost.shotCooldown = Math.max(0, ghost.shotCooldown - dt);
+
+    const horizRooms = Math.abs(ghost.x - player.x) / ROOM_SPAN;
+    const vertFloors = Math.abs(ghost.floor - player.floor);
+    const inSoundRange = horizRooms <= 2.15 && vertFloors <= 1.1;
+    const soundVolume = inSoundRange
+        ? Math.max(0.08, 1 - Math.max(horizRooms / 2.15, vertFloors / 1.15))
+        : 0;
+
+    sound.playHeartbeat(soundVolume * 0.85);
+    if (inSoundRange && ghost.state !== 'STUNNED') {
+        sound.playUncleFootstep(soundVolume, ghost.onStairs);
+    }
+
+    if (ghost.state === 'STUNNED') {
+        ghost.stunTimer -= dt;
+        if (ghost.stunTimer <= 0) {
+            ghost.state = ghost.hasShotgun ? 'CHASE' : 'PATROL';
+            if (ghost.hasShotgun) {
+                ghost.targetX = player.x;
+                ghost.targetFloor = player.floor;
+            }
+        }
+        return;
+    }
+
+    const sharpVision = !schoolLightsOn || ghost.hasShotgun;
+    const sightRange = sharpVision ? 480 : 270;
+    let seesPlayer = canUncleSeePlayer(sightRange);
+
+    if (seesPlayer && !sharpVision && !playerSprinting && ghost.state !== 'CHASE') {
+        if (Math.random() < 0.70) {
+            seesPlayer = false;
+        }
+    }
+
+    if (seesPlayer) {
+        const justSpotted = ghost.state !== 'CHASE';
+        ghost.state = 'CHASE';
+        ghost.targetX = player.x;
+        ghost.targetFloor = player.floor;
+        ghost.facing = player.x >= ghost.x ? 1 : -1;
+
+        if (!ghost.hasSpottedBefore) {
+            ghost.hasSpottedBefore = true;
+            sound.speakIsan(ISAN_LINES.firstSpot, Math.max(0.4, soundVolume), true);
+        } else if (justSpotted) {
+            const line = ISAN_LINES.reSpot[Math.floor(Math.random() * ISAN_LINES.reSpot.length)];
+            sound.speakIsan(line, Math.max(0.4, soundVolume), true);
+        } else if (playerSprinting) {
+            sound.speakIsan(ISAN_LINES.playerSprintAway, Math.max(0.4, soundVolume), false);
+        }
+    } else if (ghost.state === 'CHASE') {
+        ghost.state = 'PATROL';
+        sound.speakIsan(ISAN_LINES.escaped, Math.max(0.35, soundVolume), true);
+        pickNewGhostPatrol();
+    }
+
+    if (ghost.state === 'PATROL') {
+        ghost.idleSpeechTimer -= dt;
+        if (ghost.idleSpeechTimer <= 0) {
+            ghost.idleSpeechTimer = 5.5 + Math.random() * 4.5;
+            if (inSoundRange) {
+                const phrase = ISAN_LINES.idleRandom[Math.floor(Math.random() * ISAN_LINES.idleRandom.length)];
+                sound.speakIsan(phrase, soundVolume, false);
+            }
+        }
+    }
+
+    if (ghost.onStairs) {
+        const goingDown = ghost.stairToFloor < ghost.stairFromFloor;
+        const stairDuration = goingDown ? 1.65 : 1.15;
+        ghost.stairProgress += dt / stairDuration;
+        if (ghost.stairProgress >= 1) {
+            ghost.floor = ghost.stairToFloor;
+            ghost.onStairs = false;
+            ghost.stairProgress = 0;
+        }
+        return;
+    }
+
+    const speed = ghost.state === 'CHASE' ? cfg.chaseSpeed : cfg.walkSpeed;
+
+    if (ghost.floor !== ghost.targetFloor) {
+        const goingUp = ghost.targetFloor > ghost.floor;
+        let bestStair = null;
+        let bestDist = Infinity;
+
+        for (let s of STAIRS) {
+            const valid = goingUp ? (s.fromFloor === ghost.floor) : (s.toFloor === ghost.floor);
+            if (valid) {
+                const d = Math.abs(ghost.x - s.x);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestStair = s;
+                }
+            }
+        }
+
+        if (bestStair) {
+            if (Math.abs(ghost.x - bestStair.x) < 18) {
+                ghost.onStairs = true;
+                ghost.stairProgress = 0;
+                ghost.stairFromFloor = ghost.floor;
+                ghost.stairToFloor = goingUp ? bestStair.toFloor : bestStair.fromFloor;
+            } else {
+                const dir = bestStair.x > ghost.x ? 1 : -1;
+                ghost.facing = dir;
+                moveHorizontal(ghost, dir * speed, dt, true);
+            }
+        }
+    } else {
+        const dx = ghost.targetX - ghost.x;
+        if (Math.abs(dx) < 22) {
+            if (ghost.state === 'PATROL') pickNewGhostPatrol();
+        } else {
+            const dir = dx > 0 ? 1 : -1;
+            ghost.facing = dir;
+            moveHorizontal(ghost, dir * speed, dt, true);
+        }
+    }
+
+    if (ghost.floor === player.floor && !player.isHiding && player.invulnTimer <= 0) {
+        const distX = Math.abs(ghost.x - player.x);
+
+        if (ghost.hasShotgun) {
+            if (distX < 250 && ghost.shotCooldown <= 0) {
+                ghost.facing = player.x >= ghost.x ? 1 : -1;
+                ghost.shotCooldown = 1.45;
+                ghost.swingAnim = 0.25;
+                sound.playShotgun();
+                screenShake = 13;
+                damageFlash = 0.75;
+
+                muzzleFlashes.push({
+                    x: ghost.x + ghost.facing * 32,
+                    y: getFloorGroundY(ghost.floor) - 52,
+                    dir: ghost.facing,
+                    life: 0.14
+                });
+
+                applyDamageToPlayer(34, 'โดนลุงผีอีสานยิงลูกซองเข้าเต็มๆ!');
+
+                if (ghost.rageFromUnseenKick) {
+                    ghost.hasShotgun = false;
+                    ghost.rageFromUnseenKick = false;
+                    showBanner('ลุงยิงโดนคุณ 1 นัดแล้ว — ลุงเก็บลูกซองกลับไปถือไม้ค้ำยันเหมือนเดิม', 2.8);
+                }
+            }
+        } else {
+            if (distX < 46 && ghost.attackCooldown <= 0) {
+                ghost.facing = player.x >= ghost.x ? 1 : -1;
+                ghost.attackCooldown = 1.15;
+                ghost.swingAnim = 0.26;
+                sound.playDamage();
+                screenShake = 9;
+                damageFlash = 0.6;
+
+                applyDamageToPlayer(20, 'โดนไม้ค้ำยันของลุงผีอีสานฟาดจนล้ม!');
+            }
+        }
+    }
+}
+
+function applyDamageToPlayer(amount, fatalReason) {
+    player.hp = Math.max(0, player.hp - amount);
+    player.invulnTimer = 0.95;
+    updateHUD();
+
+    if (player.hp <= 0) {
+        player.lives -= 1;
+        updateHUD();
+        if (player.lives > 0) {
+            respawnPlayerRandomSpot();
+        } else {
+            gameOver(fatalReason);
+        }
+    }
+}
+
+function pickNewGhostPatrol() {
+    ghost.targetFloor = Math.floor(Math.random() * NUM_FLOORS);
+    ghost.targetX = 140 + Math.random() * (BUILDING_WIDTH - 280);
+}
+
+// --- 8. PLAYER UPDATE LOOP ---
+function updatePlayer(dt) {
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (stairCooldown > 0) stairCooldown -= dt;
+    if (player.kickCooldown > 0) player.kickCooldown = Math.max(0, player.kickCooldown - dt);
+    if (player.kickAnim > 0) player.kickAnim = Math.max(0, player.kickAnim - dt);
+    if (player.energyTimer > 0) player.energyTimer = Math.max(0, player.energyTimer - dt);
+    if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - dt * 1.8);
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
+
+    if (bannerTimer > 0) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) document.getElementById('event-banner').style.display = 'none';
+    }
+
+    lightToggleTimer -= dt;
+    if (lightToggleTimer <= 0) {
+        schoolLightsOn = !schoolLightsOn;
+        lightToggleTimer = schoolLightsOn ? (10 + Math.random() * 5) : (7 + Math.random() * 4);
+        showBanner(
+            schoolLightsOn
+                ? '💡 ไฟโรงเรียนเปิดแล้ว! (ลุงตาไม่ค่อยดี เดินย่องไม่วิ่งมีโอกาส 70% ผ่านได้)'
+                : '🌑 ไฟโรงเรียนดับ! เปิดไฟฉายและระวังตาลุงคมขึ้น',
+            2.6
+        );
+    }
+
+    for (let drop of raindrops) {
+        drop.y += drop.speed * dt;
+        drop.x -= 45 * dt;
+        if (drop.y > 110) {
+            drop.y = 0;
+            drop.x = Math.random() * 140;
+        }
+        if (drop.x < 0) drop.x += 140;
+    }
+
+    for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+        muzzleFlashes[i].life -= dt;
+        if (muzzleFlashes[i].life <= 0) muzzleFlashes.splice(i, 1);
+    }
+
+    for (let crate of crates) {
+        if (Math.abs(crate.vx) > 2) {
+            crate.x = Math.max(70, Math.min(BUILDING_WIDTH - 70, crate.x + crate.vx * dt));
+            crate.vx *= Math.pow(0.03, dt);
+        } else {
+            crate.vx = 0;
+        }
+    }
+
+    if (keysDown['KeyW'] || keysDown['ArrowUp'] || touchState.up) {
+        tryUseStairs(1);
+    } else if (keysDown['KeyS'] || keysDown['ArrowDown'] || touchState.down) {
+        tryUseStairs(-1);
+    }
+
+    let moveDir = 0;
+    if (keysDown['KeyA'] || keysDown['ArrowLeft'] || touchState.left) moveDir -= 1;
+    if (keysDown['KeyD'] || keysDown['ArrowRight'] || touchState.right) moveDir += 1;
+
+    const wantsSprint = touchState.sprint || keysDown['ShiftLeft'] || keysDown['ShiftRight'];
+    const isMoving = moveDir !== 0 && !player.isHiding;
+    const isSprinting = isMoving && wantsSprint && (player.energyTimer > 0 || (!player.exhausted && player.stamina > 0));
+
+    if (isSprinting) {
+        if (player.energyTimer <= 0) {
+            player.stamina = Math.max(0, player.stamina - 34 * dt);
+            if (player.stamina === 0) player.exhausted = true;
+        }
+    } else {
+        player.stamina = Math.min(player.maxStamina, player.stamina + 22 * dt);
+        if (player.stamina > 28) player.exhausted = false;
+    }
+
+    if (player.flashlightOn) {
+        player.battery = Math.max(0, player.battery - 1.9 * dt);
+        if (player.battery === 0) {
+            player.flashlightOn = false;
+            sound.playClick();
+        }
+    }
+
+    if (isMoving) {
+        player.facing = moveDir;
+        const speed = isSprinting ? player.sprintSpeed : player.speed;
+        moveHorizontal(player, moveDir * speed, dt, false);
+        if (player.z <= 0.1) {
+            player.walkAnim += dt * (isSprinting ? 14 : 9);
+            sound.playFootstep(isSprinting);
+        }
+    } else {
+        player.walkAnim = 0;
+    }
+
+    if (player.z > 0 || player.vz !== 0) {
+        player.z += player.vz * dt;
+        player.vz -= 1180 * dt;
+        if (player.z <= 0) {
+            player.z = 0;
+            player.vz = 0;
+        }
+    }
+
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    for (let item of items) {
+        if (item.collected || item.floor !== player.floor) continue;
+        if (Math.abs(player.x - item.x) < 38 && player.z < 55) {
+            item.collected = true;
+            sound.playPickup();
+
+            if (item.type === 'BAG') {
+                bagsCollected++;
+                showBanner(`💰 เก็บถุงเงินแล้ว ${bagsCollected} / ${cfg.bags}`, 1.8);
+
+                if (bagsCollected === cfg.bags && cfg.finalBagShotgun) {
+                    ghost.hasShotgun = true;
+                    ghost.hasSpottedBefore = true;
+                    ghost.state = 'CHASE';
+                    sound.speakIsan('เก็บถุงสุดท้ายแล้วติ๊! เดี๋ยวเจอลูกซองกู!', 1.0, true);
+                    showBanner('🔫 เก็บถุงสุดท้ายแล้ว! ลุงควักลูกซองออกล่า (3 นัดตาย)!', 3.0);
+                } else if (bagsCollected >= cfg.bags) {
+                    showBanner('✨ เก็บครบแล้ว! ตามเส้นแสงสีขาวกลับไปประตูทางออกชั้น 1!', 3.2);
+                }
+            } else if (item.type === 'BREAD') {
+                player.hp = Math.min(player.maxHp, player.hp + 20);
+                showBanner('🍞 กินขนมปัง ฟื้นฟูเลือด +20%', 1.8);
+            } else if (item.type === 'ENERGY') {
+                player.energyTimer = 10.0;
+                player.exhausted = false;
+                player.stamina = 100;
+                showBanner('⚡ ดื่มน้ำชูกำลัง! วิ่งแรงไม่หมด 10 วินาที', 2.0);
+            } else if (item.type === 'BATTERY') {
+                player.battery = Math.min(player.maxBattery, player.battery + 60);
+                player.flashlightOn = true;
+                showBanner('🔋 เก็บถ่านไฟฉาย +60%', 1.6);
+            }
+        }
+    }
+
+    const promptEl = document.getElementById('action-prompt');
+    const action = findNearbyInteractable();
+    if (player.isHiding) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = 'กำลังซ่อนตัวในตู้ — กด [เปิด-ซ่อน] เพื่อออก';
+    } else if (action) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = action.type === 'STAIR_HINT' ? action.label : `กด [เปิด-ซ่อน] เพื่อ ${action.label}`;
+    } else {
+        promptEl.style.display = 'none';
+    }
+
+    updateHUD();
+    return isSprinting;
+}
+
+function updateHUD() {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    document.getElementById('lives-display').textContent = '❤️'.repeat(Math.max(0, player.lives)) + '🖤'.repeat(Math.max(0, 3 - player.lives));
+    document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
+    document.getElementById('battery-bar').style.width = `${(player.battery / player.maxBattery) * 100}%`;
+    document.getElementById('key-status').textContent = `💰 ${bagsCollected} / ${cfg.bags}`;
+    document.getElementById('floor-indicator').textContent = `ชั้น ${player.floor + 1}`;
+
+    const lightPill = document.getElementById('light-badge-pill');
+    lightPill.textContent = schoolLightsOn ? '💡 ไฟเปิด' : '🌑 ไฟดับ';
+    lightPill.className = schoolLightsOn ? 'pill-badge pill-light-on' : 'pill-badge pill-light-off';
+
+    const kickLabel = document.getElementById('kick-cd-label');
+    const kickPill = document.getElementById('kick-pill');
+    if (player.kickCooldown > 0) {
+        const s = `${player.kickCooldown.toFixed(0)}s`;
+        kickLabel.textContent = s;
+        kickPill.textContent = `🦵 ถีบ: ${s}`;
+    } else {
+        kickLabel.textContent = 'พร้อม';
+        kickPill.textContent = '🦵 ถีบ: พร้อม';
+    }
+}
+
+// --- 9. SIDE-VIEW RENDERER (ORIGINAL 3-FLOOR VISUAL STYLE + UNCLE DESIGN FROM ตัว 4) ---
+function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, w, h);
+
+    const playerGroundY = getFloorGroundY(player.floor);
+    const shakeX = (Math.random() - 0.5) * screenShake;
+    const shakeY = (Math.random() - 0.5) * screenShake;
+
+    const lookOffset = player.lookPan * (w * 0.45);
+    const rawCamX = w / 2 - (player.x + lookOffset);
+    const camX = Math.max(w - BUILDING_WIDTH - 40, Math.min(40, rawCamX)) + shakeX;
+    const camY = h * 0.68 - playerGroundY + shakeY;
+
+    ctx.save();
+    ctx.translate(camX, camY);
+
+    // 1. Draw Building Shell & 3 Floors
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        const groundY = getFloorGroundY(f);
+        const ceilY = groundY - FLOOR_HEIGHT;
+
+        const wallGrad = ctx.createLinearGradient(0, ceilY, 0, groundY);
+        wallGrad.addColorStop(0, schoolLightsOn ? '#1e2636' : '#12161f');
+        wallGrad.addColorStop(0.7, schoolLightsOn ? '#283247' : '#191f2c');
+        wallGrad.addColorStop(1, schoolLightsOn ? '#181e2b' : '#0f131a');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, ceilY, BUILDING_WIDTH, FLOOR_HEIGHT);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        for (let wx = 40; wx < BUILDING_WIDTH; wx += 60) {
+            ctx.fillRect(wx, ceilY + 12, 16, FLOOR_HEIGHT - 24);
+        }
+
+        for (let winX = 280; winX < BUILDING_WIDTH - 180; winX += 420) {
+            const winY = ceilY + 34;
+            const winW = 130;
+            const winH = 95;
+
+            ctx.fillStyle = '#091526';
+            ctx.fillRect(winX, winY, winW, winH);
+
+            const moonGrad = ctx.createRadialGradient(winX + 95, winY + 25, 4, winX + 95, winY + 25, 65);
+            moonGrad.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
+            moonGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+            ctx.fillStyle = moonGrad;
+            ctx.fillRect(winX, winY, winW, winH);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let drop of raindrops) {
+                const rx = winX + (drop.x % (winW - 10));
+                const ry = winY + (drop.y % (winH - 12));
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx - 3, ry + 10);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(winX, winY, winW, winH);
+            ctx.beginPath();
+            ctx.moveTo(winX + winW / 2, winY);
+            ctx.lineTo(winX + winW / 2, winY + winH);
+            ctx.moveTo(winX, winY + winH / 2);
+            ctx.lineTo(winX + winW, winY + winH / 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#27303f';
+        ctx.fillRect(0, groundY - 12, BUILDING_WIDTH, 14);
+        ctx.fillStyle = '#0b0e14';
+        ctx.fillRect(0, ceilY, BUILDING_WIDTH, 10);
+    }
+
+    ctx.fillStyle = '#1e2430';
+    ctx.fillRect(0, 0, 24, NUM_FLOORS * FLOOR_HEIGHT);
+    ctx.fillRect(BUILDING_WIDTH - 24, 0, 24, NUM_FLOORS * FLOOR_HEIGHT);
+
+    // 2. Draw Stairwells
+    for (let s of STAIRS) {
+        const lowerGroundY = getFloorGroundY(s.fromFloor) - 12;
+        const upperGroundY = getFloorGroundY(s.toFloor) - 12;
+
+        ctx.fillStyle = 'rgba(5, 7, 12, 0.75)';
+        ctx.fillRect(s.x - 42, upperGroundY, 84, FLOOR_HEIGHT);
+
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(s.x - 36, lowerGroundY);
+        ctx.lineTo(s.x + 36, upperGroundY);
+        ctx.stroke();
+
+        const steps = 10;
+        ctx.fillStyle = '#94a3b8';
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const sx = (s.x - 36) + t * 72;
+            const sy = lowerGroundY - t * FLOOR_HEIGHT;
+            ctx.fillRect(sx - 8, sy - 2, 16, 4);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(s.x - 24, lowerGroundY - 148, 48, 22);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(s.x - 24, lowerGroundY - 148, 48, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 11px Chakra Petch';
+        ctx.textAlign = 'center';
+        ctx.fillText(`บันได ${s.fromFloor + 1}▲`, s.x, lowerGroundY - 133);
+    }
+
+    // 3. Draw Main Entrance / Exit Gate on Floor 1
+    {
+        const cfg = DIFFICULTIES[selectedDifficulty];
+        const exitGroundY = getFloorGroundY(0) - 12;
+        const unlocked = bagsCollected >= cfg.bags;
+        ctx.fillStyle = unlocked ? '#14532d' : '#450a0a';
+        ctx.fillRect(EXIT_X - 38, exitGroundY - 128, 76, 128);
+
+        ctx.strokeStyle = unlocked ? '#4ade80' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(EXIT_X - 38, exitGroundY - 128, 76, 128);
+        for (let bx = EXIT_X - 24; bx <= EXIT_X + 24; bx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(bx, exitGroundY - 128);
+            ctx.lineTo(bx, exitGroundY);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = unlocked ? '#22c55e' : '#dc2626';
+        ctx.fillRect(EXIT_X - 30, exitGroundY - 152, 60, 18);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px Chakra Petch';
+        ctx.textAlign = 'center';
+        ctx.fillText(unlocked ? 'ทางออกเปิด' : 'ทางออกล็อก', EXIT_X, exitGroundY - 139);
+    }
+
+    // 4. White Guiding Light Path to Exit Gate once all Money Bags are collected
+    if (bagsCollected >= DIFFICULTIES[selectedDifficulty].bags) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 10]);
+        ctx.lineDashOffset = -(performance.now() * 0.06) % 26;
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 14;
+
+        ctx.beginPath();
+        const py = getFloorGroundY(player.floor) - 24;
+        ctx.moveTo(player.x, py);
+
+        if (player.floor > 0) {
+            let bestStair = STAIRS[0];
+            let bestD = Infinity;
+            for (let s of STAIRS) {
+                if (s.toFloor === player.floor && Math.abs(player.x - s.x) < bestD) {
+                    bestD = Math.abs(player.x - s.x);
+                    bestStair = s;
+                }
+            }
+            ctx.lineTo(bestStair.x, py);
+            ctx.lineTo(bestStair.x, getFloorGroundY(bestStair.fromFloor) - 24);
+        }
+        ctx.lineTo(EXIT_X, getFloorGroundY(0) - 24);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 5. Draw Blue Hiding Lockers
+    for (let locker of LOCKERS) {
+        const gY = getFloorGroundY(locker.floor) - 12;
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(locker.x - 24, gY - 116, 48, 116);
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(locker.x - 24, gY - 116, 48, 116);
+
+        ctx.fillStyle = '#93c5fd';
+        for (let vy = gY - 102; vy <= gY - 86; vy += 6) {
+            ctx.fillRect(locker.x - 14, vy, 28, 2);
+        }
+        ctx.fillRect(locker.x + 14, gY - 58, 4, 14);
+    }
+
+    // 6. Draw Wooden Doors
+    for (let door of doors) {
+        const gY = getFloorGroundY(door.floor) - 12;
+        if (!door.isOpen) {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(door.x - 8, gY - 124, 16, 124);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(door.x - 8, gY - 124, 16, 124);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(door.x - 4, gY - 58, 3, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(door.x - 24, gY - 124, 48, 124);
+        }
+    }
+
+    // 7. Draw Movable Wooden Crates
+    for (let crate of crates) {
+        const gY = getFloorGroundY(crate.floor) - 12;
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(crate.x - 20, gY - 36, 40, 36);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(crate.x - 20, gY - 36, 40, 36);
+        ctx.beginPath();
+        ctx.moveTo(crate.x - 20, gY - 36);
+        ctx.lineTo(crate.x + 20, gY);
+        ctx.stroke();
+    }
+
+    // 8. Draw Tables & Collectibles
+    const bob = Math.sin(performance.now() * 0.006) * 4;
+    for (let item of items) {
+        const gY = getFloorGroundY(item.floor) - 12;
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(item.x - 28, gY - 36, 56, 6);
+        ctx.fillRect(item.x - 22, gY - 30, 5, 30);
+        ctx.fillRect(item.x + 17, gY - 30, 5, 30);
+
+        if (item.collected) continue;
+
+        const iy = gY - 48 + bob;
+        if (item.type === 'BAG') {
+            ctx.fillStyle = '#eab308';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(item.x, iy + 2, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ca8a04';
+            ctx.fillRect(item.x - 5, iy - 12, 10, 5);
+            ctx.fillStyle = '#422006';
+            ctx.font = 'bold 11px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('฿', item.x, iy + 6);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'BREAD') {
+            ctx.fillStyle = '#d97706';
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.ellipse(item.x, iy, 12, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(item.x - 5, iy - 4, 2, 7);
+            ctx.fillRect(item.x + 3, iy - 4, 2, 7);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'ENERGY') {
+            ctx.fillStyle = '#22c55e';
+            ctx.shadowColor = '#4ade80';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(item.x - 6, iy - 9, 12, 18);
+            ctx.fillStyle = '#ecfdf5';
+            ctx.font = 'bold 10px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡', item.x, iy + 4);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'BATTERY') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(item.x - 6, iy - 8, 12, 16);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(item.x - 3, iy - 11, 6, 3);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    // 9. Draw Isan Ghost Uncle (Exact design from ตัว 4)
+    {
+        let gY = getFloorGroundY(ghost.floor) - 12;
+        if (ghost.onStairs) {
+            const fromY = getFloorGroundY(ghost.stairFromFloor) - 12;
+            const toY = getFloorGroundY(ghost.stairToFloor) - 12;
+            gY = fromY + (toY - fromY) * ghost.stairProgress;
+        }
+
+        const f = ghost.facing;
+        ctx.save();
+        ctx.translate(ghost.x, gY);
+
+        const aura = ctx.createRadialGradient(0, -45, 6, 0, -45, 52);
+        aura.addColorStop(0, ghost.hasShotgun ? 'rgba(239, 68, 68, 0.45)' : 'rgba(248, 113, 113, 0.25)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -45, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-4, -30);
+        ctx.lineTo(-7, 0);
+        ctx.moveTo(4, -30);
+        ctx.lineTo(7, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = ghost.state === 'STUNNED' ? '#64748b' : '#94a3b8';
+        ctx.beginPath();
+        ctx.ellipse(f * 5, -46, 15, 21, f * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-10, -34, 22, 7);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(f * 15, -66, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff1e1e';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(f * 21, -68, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (ghost.hasShotgun) {
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(f * 8, -48);
+            ctx.lineTo(f * (38 + (ghost.swingAnim > 0 ? 10 : 0)), -52);
+            ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(f * 12, -48);
+            ctx.lineTo(f * (22 + (ghost.swingAnim > 0 ? 18 : 0)), 0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(f * 7, -48);
+            ctx.lineTo(f * 17, -48);
+            ctx.stroke();
+        }
+
+        if (ghost.speechText && ghost.speechTimer > 0) {
+            ctx.font = 'bold 16px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.strokeText(ghost.speechText, 0, -90);
+            ctx.fillStyle = ghost.hasShotgun ? '#fca5a5' : '#fef08a';
+            ctx.fillText(ghost.speechText, 0, -90);
+        }
+
+        ctx.restore();
+    }
+
+    // 10. Muzzle Flashes
+    for (let mf of muzzleFlashes) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.beginPath();
+        ctx.arc(mf.x, mf.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 11. Draw Player Character (Black Thief Outfit & Mask)
+    if (!player.isHiding) {
+        const gY = getFloorGroundY(player.floor) - 12 - player.z;
+        const bobStep = Math.abs(Math.sin(player.walkAnim)) * 4;
+
+        ctx.save();
+        ctx.translate(player.x, gY);
+
+        if (player.invulnTimer <= 0 || Math.floor(player.invulnTimer * 12) % 2 === 0) {
+            const legSwing = Math.sin(player.walkAnim) * 10;
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -34 - bobStep);
+            ctx.lineTo(-legSwing, -4);
+            ctx.moveTo(0, -34 - bobStep);
+            ctx.lineTo(legSwing, -4);
+            ctx.stroke();
+
+            if (player.kickAnim > 0) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(0, -34 - bobStep);
+                ctx.lineTo(player.facing * 36, -32 - bobStep);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.roundRect(-10, -68 - bobStep, 20, 36, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-10, -42 - bobStep, 20, 5);
+
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.arc(player.facing * 1, -80 - bobStep, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(player.facing === 1 ? 2 : -10, -83 - bobStep, 8, 4);
+
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, -58 - bobStep);
+            ctx.lineTo(player.facing * 16, -54 - bobStep);
+            ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(player.facing === 1 ? 14 : -24, -57 - bobStep, 10, 5);
+        }
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 12. DYNAMIC DARKNESS & SIDE-VIEW FLASHLIGHT CONE
+    renderLighting(w, h, camX, camY);
+
+    // 13. Red Damage Vignette
+    if (damageFlash > 0) {
+        ctx.fillStyle = `rgba(220, 38, 38, ${damageFlash * 0.45})`;
+        ctx.fillRect(0, 0, w, h);
+    }
+}
+
+function renderLighting(w, h, camX, camY) {
+    lightCtx.globalCompositeOperation = 'source-over';
+    lightCtx.fillStyle = schoolLightsOn ? 'rgba(2, 3, 6, 0.22)' : 'rgba(2, 3, 6, 0.95)';
+    lightCtx.fillRect(0, 0, w, h);
+
+    lightCtx.globalCompositeOperation = 'destination-out';
+
+    const pGroundY = getFloorGroundY(player.floor) - 12 - player.z;
+    const screenPX = player.x + camX;
+    const screenPY = (pGroundY - 56) + camY;
+
+    const ambientRadius = player.isHiding ? 55 : 105;
+    const ambientGrad = lightCtx.createRadialGradient(
+        screenPX, screenPY, 10,
+        screenPX, screenPY, ambientRadius
+    );
+    ambientGrad.addColorStop(0, 'rgba(0,0,0,0.92)');
+    ambientGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = ambientGrad;
+    lightCtx.beginPath();
+    lightCtx.arc(screenPX, screenPY, ambientRadius, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    const time = performance.now() * 0.005;
+    for (let lamp of CEILING_LIGHTS) {
+        if (!schoolLightsOn) {
+            const flicker = Math.sin(time * 3 + lamp.phase) * Math.cos(time * 7 + lamp.phase);
+            if (flicker < -0.55) continue;
+        }
+
+        const lx = lamp.x + camX;
+        const ly = (getFloorGroundY(lamp.floor) - FLOOR_HEIGHT + 16) + camY;
+        if (lx < -160 || lx > w + 160 || ly < -160 || ly > h + 160) continue;
+
+        const radius = schoolLightsOn ? 230 : 145;
+        const lampGrad = lightCtx.createRadialGradient(lx, ly, 5, lx, ly + 50, radius);
+        lampGrad.addColorStop(0, schoolLightsOn ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.48)');
+        lampGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        lightCtx.fillStyle = lampGrad;
+        lightCtx.beginPath();
+        lightCtx.arc(lx, ly + 40, radius, 0, Math.PI * 2);
+        lightCtx.fill();
+    }
+
+    if (player.flashlightOn && player.battery > 0 && !player.isHiding) {
+        const maxRange = player.battery < 20 ? 310 : 450;
+        const beamLen = getFlashlightBeamLength(player.floor, player.x, player.facing, maxRange);
+        const startX = screenPX + player.facing * 18;
+        const startY = screenPY;
+        const endX = startX + player.facing * beamLen;
+        const spreadY = beamLen * 0.34;
+
+        const lowFlicker = player.battery < 15 && Math.random() < 0.22 ? 0.45 : 1.0;
+
+        const coneGrad = lightCtx.createLinearGradient(startX, startY, endX, startY);
+        coneGrad.addColorStop(0, `rgba(0,0,0,${0.98 * lowFlicker})`);
+        coneGrad.addColorStop(0.75, `rgba(0,0,0,${0.72 * lowFlicker})`);
+        coneGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+        lightCtx.fillStyle = coneGrad;
+        lightCtx.beginPath();
+        lightCtx.moveTo(startX, startY - 6);
+        lightCtx.lineTo(endX, startY - spreadY);
+        lightCtx.lineTo(endX, startY + spreadY);
+        lightCtx.lineTo(startX, startY + 6);
+        lightCtx.closePath();
+        lightCtx.fill();
+    }
+
+    ctx.drawImage(lightCanvas, 0, 0);
+
+    if (player.flashlightOn && player.battery > 0 && !player.isHiding) {
+        const maxRange = player.battery < 20 ? 310 : 450;
+        const beamLen = getFlashlightBeamLength(player.floor, player.x, player.facing, maxRange);
+        const startX = screenPX + player.facing * 18;
+        const startY = screenPY;
+        const endX = startX + player.facing * beamLen;
+        const spreadY = beamLen * 0.34;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const tintGrad = ctx.createLinearGradient(startX, startY, endX, startY);
+        tintGrad.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+        tintGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = tintGrad;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY - 6);
+        ctx.lineTo(endX, startY - spreadY);
+        ctx.lineTo(endX, startY + spreadY);
+        ctx.lineTo(startX, startY + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+// --- 10. GAME FLOW & MAIN LOOP ---
+function startGame() {
+    sound.init();
+    resetGame();
+    gameState = 'PLAYING';
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    lastTimestamp = performance.now();
+}
+
+function gameOver(reason) {
+    gameState = 'GAMEOVER';
+    document.getElementById('gameover-reason').textContent = reason;
+    document.getElementById('gameover-screen').style.display = 'flex';
+}
+
+function winGame() {
+    gameState = 'WIN';
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+    document.getElementById('win-stats').textContent = `โหมด${cfg.label}: เก็บถุงเงินครบ ${cfg.bags} ถุงและหนีออกจากโรงเรียนได้ในเวลา ${elapsedSec} วินาที!`;
+    document.getElementById('win-screen').style.display = 'flex';
+}
+
+function returnToMenu() {
+    gameState = 'START';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+}
+
+function gameLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    if (gameState === 'PLAYING') {
+        const sprinting = updatePlayer(dt);
+        updateGhost(dt, sprinting);
+        render();
+    } else if (gameState === 'START') {
+        render();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+// --- 11. KEYBOARD, DIFFICULTY & TOUCH BINDINGS ---
+document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedDifficulty = btn.dataset.mode;
+        updateHUD();
+    });
+});
+
+window.addEventListener('keydown', (e) => {
+    keysDown[e.code] = true;
+    if (e.code === 'KeyF') toggleFlashlight();
+    if (e.code === 'KeyE') triggerInteract();
+    if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+    }
+    if (e.code === 'KeyK') triggerKick();
+});
+
+window.addEventListener('keyup', (e) => {
+    keysDown[e.code] = false;
+});
+
+function bindHoldButton(btnId, stateKey) {
+    const btn = document.getElementById(btnId);
+    const press = (e) => {
+        if (e.cancelable) e.preventDefault();
+        sound.init();
+        touchState[stateKey] = true;
+        btn.classList.add('active');
+    };
+    const release = (e) => {
+        if (e.cancelable) e.preventDefault();
+        touchState[stateKey] = false;
+        btn.classList.remove('active');
+    };
+
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release);
+    btn.addEventListener('touchcancel', release);
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+}
+
+bindHoldButton('btn-left', 'left');
+bindHoldButton('btn-right', 'right');
+bindHoldButton('btn-up', 'up');
+bindHoldButton('btn-down', 'down');
+bindHoldButton('btn-sprint', 'sprint');
+
+function bindTapButton(btnId, handler) {
+    const btn = document.getElementById(btnId);
+    btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        sound.init();
+        handler();
+    }, { passive: false });
+    btn.addEventListener('click', (e) => {
+        if (e.pointerType !== 'touch') {
+            sound.init();
+            handler();
+        }
+    });
+}
+
+bindTapButton('btn-jump', triggerJump);
+bindTapButton('btn-kick', triggerKick);
+bindTapButton('btn-flashlight', toggleFlashlight);
+bindTapButton('btn-interact', triggerInteract);
+
+// Top-Right Look-Ahead Joystick Drag Logic
+const lookStickEl = document.getElementById('look-joystick');
+const lookKnobEl = document.getElementById('look-knob');
+
+function updateLookJoystick(clientX) {
+    const rect = lookStickEl.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const raw = (clientX - centerX) / lookJoystick.maxRadius;
+    const clamped = Math.max(-1, Math.min(1, raw));
+    player.lookPan = clamped;
+    lookKnobEl.style.transform = `translate(${(clamped * lookJoystick.maxRadius).toFixed(1)}px, 0px)`;
+}
+
+function resetLookJoystick() {
+    lookJoystick.active = false;
+    lookJoystick.pointerId = null;
+    player.lookPan = 0;
+    lookKnobEl.style.transform = 'translate(0px, 0px)';
+}
+
+lookStickEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.init();
+    lookJoystick.active = true;
+    lookJoystick.pointerId = e.pointerId;
+    lookStickEl.setPointerCapture(e.pointerId);
+    updateLookJoystick(e.clientX);
+});
+
+lookStickEl.addEventListener('pointermove', (e) => {
+    if (!lookJoystick.active || e.pointerId !== lookJoystick.pointerId) return;
+    updateLookJoystick(e.clientX);
+});
+
+lookStickEl.addEventListener('pointerup', (e) => {
+    if (e.pointerId === lookJoystick.pointerId) resetLookJoystick();
+});
+
+lookStickEl.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === lookJoystick.pointerId) resetLookJoystick();
+});
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('retry-btn').addEventListener('click', returnToMenu);
+document.getElementById('win-retry-btn').addEventListener('click', returnToMenu);
+
+// Boot
+resetGame();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
