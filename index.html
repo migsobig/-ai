@@ -1,0 +1,4532 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shadow School 2D - Side-View Horror Escape</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #020305;
+            color: #e2e8f0;
+            font-family: 'Chakra Petch', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-shell {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            max-width: 100vw;
+            max-height: 100dvh;
+            background: #040508;
+            overflow: hidden;
+        }
+
+        @media (max-aspect-ratio: 4/3) {
+            #game-shell {
+                width: 100vw;
+                height: 100dvh;
+                max-width: 100vw;
+                max-height: 100dvh;
+            }
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .crt-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                radial-gradient(circle, rgba(0,0,0,0) 58%, rgba(0,0,0,0.88) 100%);
+            background-size: 100% 4px, 100% 100%;
+            z-index: 10;
+        }
+
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 20;
+            gap: 8px;
+        }
+
+        .hud-left-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 68%;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            background: rgba(8, 10, 15, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 6px 11px;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: clamp(10px, 1.5vw, 12px);
+            font-weight: 600;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+        }
+
+        .bar-bg {
+            width: clamp(46px, 7vw, 76px);
+            height: 8px;
+            background: #1e293b;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.1s linear;
+        }
+
+        #hp-bar { background: linear-gradient(90deg, #991b1b, #ef4444); width: 100%; }
+        #stamina-bar { background: linear-gradient(90deg, #0369a1, #38bdf8); width: 100%; }
+        #battery-bar { background: linear-gradient(90deg, #b45309, #facc15); width: 100%; }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: clamp(10px, 1.4vw, 11px);
+            font-weight: 700;
+        }
+
+        .pill-badge {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 3px 8px;
+            border-radius: 999px;
+            color: #e2e8f0;
+        }
+
+        .pill-light-on {
+            border-color: rgba(250, 204, 21, 0.55);
+            color: #fef08a;
+        }
+
+        .pill-light-off {
+            border-color: rgba(148, 163, 184, 0.35);
+            color: #94a3b8;
+        }
+
+        .hud-right-cluster {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .objective-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(8, 10, 15, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 6px 11px;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+        }
+
+        .floor-badge {
+            background: #1e293b;
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: clamp(10px, 1.4vw, 12px);
+            font-weight: 700;
+        }
+
+        .key-count {
+            font-size: clamp(12px, 1.8vw, 15px);
+            font-weight: 700;
+            color: #facc15;
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+        }
+
+        .lives-display {
+            font-size: clamp(11px, 1.5vw, 14px);
+            letter-spacing: 1px;
+        }
+
+        #look-joystick {
+            position: relative;
+            width: clamp(54px, 7.5vw, 68px);
+            height: clamp(54px, 7.5vw, 68px);
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            border: 2px solid rgba(250, 204, 21, 0.45);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+            cursor: grab;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+
+        #look-knob {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #eab308);
+            color: #090d16;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+            transition: transform 0.04s linear;
+            pointer-events: none;
+        }
+
+        .look-hint {
+            font-size: 9px;
+            color: #cbd5e1;
+            margin-top: 2px;
+            pointer-events: none;
+            line-height: 1;
+        }
+
+        #action-prompt {
+            position: absolute;
+            top: clamp(54px, 11vh, 76px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.88);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: clamp(11px, 1.6vw, 13px);
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 25;
+            display: none;
+            white-space: nowrap;
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.25);
+        }
+
+        #event-banner {
+            position: absolute;
+            top: clamp(84px, 16vh, 108px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(127, 29, 29, 0.9);
+            border: 1px solid #fca5a5;
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: clamp(10px, 1.4vw, 13px);
+            font-weight: 700;
+            pointer-events: none;
+            z-index: 26;
+            display: none;
+            white-space: nowrap;
+        }
+
+        #touch-controls {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 12px 16px 14px 16px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, clamp(44px, 6.2vw, 56px));
+            grid-template-rows: repeat(2, clamp(44px, 6.2vw, 56px));
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .action-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: flex-end;
+            gap: 8px;
+            max-width: 56%;
+            pointer-events: auto;
+        }
+
+        .ctrl-btn {
+            width: clamp(48px, 6.8vw, 60px);
+            height: clamp(48px, 6.8vw, 60px);
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 2px solid rgba(255, 255, 255, 0.24);
+            color: #f8fafc;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(9px, 1.3vw, 11px);
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+            transition: transform 0.05s, background 0.1s, border-color 0.1s;
+            cursor: pointer;
+            touch-action: none;
+            line-height: 1.1;
+        }
+
+        .dpad-btn {
+            width: 100%;
+            height: 100%;
+            font-size: clamp(14px, 2.2vw, 18px);
+        }
+
+        .ctrl-btn:active, .ctrl-btn.active {
+            transform: scale(0.92);
+            background: rgba(250, 204, 21, 0.28);
+            border-color: #facc15;
+            color: #fef08a;
+        }
+
+        #btn-up { grid-column: 2; grid-row: 1; border-color: rgba(56, 189, 248, 0.45); }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 2; border-color: rgba(56, 189, 248, 0.45); }
+        #btn-right { grid-column: 3; grid-row: 2; }
+
+        .round-btn {
+            width: clamp(48px, 6.8vw, 60px);
+            height: clamp(48px, 6.8vw, 60px);
+            border-radius: 50%;
+        }
+
+        #btn-kick { border-color: rgba(251, 146, 60, 0.75); }
+        #btn-jump { border-color: rgba(74, 222, 128, 0.65); }
+        #btn-interact { border-color: rgba(250, 204, 21, 0.65); }
+        #btn-flashlight { border-color: rgba(56, 189, 248, 0.6); }
+        #btn-sprint { border-color: rgba(248, 113, 113, 0.65); }
+        #btn-axe { border-color: rgba(239, 68, 68, 0.85); display: none; }
+
+        .btn-sub {
+            font-size: 8px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        @media (orientation: portrait), (max-aspect-ratio: 1/1) {
+            #hud {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .hud-left-stack {
+                max-width: 58%;
+            }
+            .hud-group {
+                padding: 5px 8px;
+                gap: 5px 8px;
+            }
+            .bar-bg {
+                width: 42px;
+                height: 7px;
+            }
+            .objective-box {
+                padding: 5px 8px;
+                gap: 5px;
+                flex-direction: column;
+                align-items: flex-end;
+            }
+            #look-joystick {
+                width: 54px;
+                height: 54px;
+            }
+            #touch-controls {
+                padding: 10px 10px 14px 10px;
+                align-items: flex-end;
+            }
+            .dpad-cluster {
+                grid-template-columns: repeat(3, 44px);
+                grid-template-rows: repeat(2, 44px);
+                gap: 5px;
+            }
+            .action-cluster {
+                display: grid;
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 46px);
+                gap: 6px;
+                max-width: none;
+            }
+            .round-btn {
+                width: 46px;
+                height: 46px;
+            }
+            #btn-axe { grid-column: 1; grid-row: 2; }
+            #btn-kick { grid-column: 1; grid-row: 1; }
+            #btn-jump { grid-column: 2; grid-row: 1; }
+            #btn-sprint { grid-column: 3; grid-row: 1; }
+            #btn-interact { grid-column: 2; grid-row: 2; }
+            #btn-flashlight { grid-column: 3; grid-row: 2; }
+        }
+
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 4, 7, 0.94);
+            display: flex;
+            flex-direction: column;
+            justify-content: safe center;
+            align-items: center;
+            padding: 14px 18px;
+            text-align: center;
+            z-index: 50;
+            backdrop-filter: blur(6px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .title-glitch {
+            font-size: clamp(20px, 4vw, 38px);
+            font-weight: 700;
+            color: #ef4444;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 0 #0ea5e9, -2px 0 #dc2626;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .subtitle {
+            font-size: clamp(11px, 1.7vw, 14px);
+            color: #cbd5e1;
+            max-width: 680px;
+            line-height: 1.45;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(12px, 1.6vw, 15px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .mode-btn:hover {
+            border-color: #facc15;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.selected {
+            background: rgba(250, 204, 21, 0.18);
+            border-color: #facc15;
+            color: #fef08a;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+
+        .mode-btn[data-mode="nightmare"].selected {
+            background: rgba(220, 38, 38, 0.25);
+            border-color: #ef4444;
+            color: #fca5a5;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.5);
+        }
+
+        .controls-guide {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 8px 14px;
+            margin-bottom: 12px;
+            font-size: clamp(10px, 1.45vw, 12px);
+            color: #94a3b8;
+            text-align: left;
+            max-width: 660px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 5px 14px;
+            flex-shrink: 0;
+        }
+
+        .controls-guide b {
+            color: #facc15;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #fff;
+            border: 2px solid #fca5a5;
+            padding: 9px 28px;
+            font-size: clamp(13px, 2vw, 16px);
+            font-weight: 700;
+            font-family: 'Chakra Petch', sans-serif;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
+            transition: transform 0.1s, box-shadow 0.2s;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 28px rgba(239, 68, 68, 0.8);
+        }
+
+        .primary-btn:active {
+            transform: scale(0.96);
+        }
+
+        .win-title {
+            color: #22c55e;
+            text-shadow: 0 0 18px rgba(34, 197, 94, 0.6);
+        }
+
+        .modal-card {
+            background: rgba(10, 14, 24, 0.96);
+            border: 2px solid #facc15;
+            border-radius: 14px;
+            padding: 18px 22px;
+            max-width: 520px;
+            width: 92%;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+            text-align: left;
+        }
+
+        .modal-card h3 {
+            color: #facc15;
+            font-size: clamp(16px, 2.4vw, 20px);
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(250, 204, 21, 0.3);
+            padding-bottom: 6px;
+        }
+
+        .modal-card p {
+            color: #e2e8f0;
+            font-size: clamp(12px, 1.7vw, 14px);
+            line-height: 1.6;
+            white-space: pre-line;
+            margin-bottom: 14px;
+        }
+
+        .choice-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .choice-btn {
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(13px, 1.8vw, 15px);
+            font-weight: 700;
+            cursor: pointer;
+            border: 2px solid;
+            text-align: center;
+        }
+
+        .choice-kill {
+            background: rgba(153, 27, 27, 0.85);
+            border-color: #f87171;
+            color: #fff;
+        }
+
+        .choice-amulet {
+            background: rgba(180, 83, 9, 0.85);
+            border-color: #fde047;
+            color: #fef9c3;
+        }
+
+        .choice-cancel {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: #94a3b8;
+            color: #e2e8f0;
+        }
+
+        #cutscene-screen {
+            background: #000;
+            z-index: 60;
+        }
+
+        #cutscene-canvas {
+            width: min(680px, 94vw);
+            height: min(300px, 44vh);
+            border: 2px solid rgba(250, 204, 21, 0.45);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            background: #05070c;
+        }
+
+        .menu-secondary-btn {
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border: 2px solid rgba(148, 163, 184, 0.45);
+            padding: 8px 22px;
+            font-size: clamp(12px, 1.8vw, 15px);
+            font-weight: 700;
+            font-family: 'Chakra Petch', sans-serif;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s, background 0.15s;
+            flex-shrink: 0;
+        }
+        .menu-secondary-btn:hover {
+            transform: scale(1.03);
+            border-color: #facc15;
+            background: rgba(30, 41, 59, 0.95);
+        }
+        .menu-exit-btn {
+            border-color: rgba(248, 113, 113, 0.55);
+            color: #fca5a5;
+        }
+        #top-gear-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.88);
+            border: 2px solid rgba(250, 204, 21, 0.55);
+            color: #fef08a;
+            font-size: 18px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+            pointer-events: auto;
+            flex-shrink: 0;
+        }
+        #top-gear-btn:hover {
+            transform: scale(1.06);
+            border-color: #fde047;
+        }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 55vh;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+        .history-item-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            background: rgba(30, 41, 59, 0.9);
+            color: #fef08a;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+        .history-item-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: #fde047;
+        }
+        .sandevistan-active {
+            filter: contrast(1.22) saturate(1.55) hue-rotate(-14deg) !important;
+            box-shadow: inset 0 0 48px rgba(56, 189, 248, 0.45), inset 0 0 24px rgba(244, 63, 94, 0.35);
+        }
+
+        #cutscene-caption {
+            font-size: clamp(13px, 1.9vw, 16px);
+            color: #fef08a;
+            max-width: 680px;
+            line-height: 1.55;
+            min-height: 52px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-shell">
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="crt-overlay"></div>
+
+        <div id="hud">
+            <div class="hud-left-stack">
+                <div class="hud-group">
+                    <div class="stat-item">
+                        <span class="lives-display" id="lives-display">❤️❤️❤️</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">เลือด</span>
+                        <div class="bar-bg"><div id="hp-bar" class="bar-fill"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">แรง</span>
+                        <div class="bar-bg"><div id="stamina-bar" class="bar-fill"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">ไฟฉาย</span>
+                        <div class="bar-bg"><div id="battery-bar" class="bar-fill"></div></div>
+                    </div>
+                </div>
+
+                <div class="status-badges">
+                    <span class="pill-badge pill-light-on" id="light-badge-pill">💡 ไฟเปิด</span>
+                    <span class="pill-badge" id="kick-pill">🦵 ถีบ: พร้อม</span>
+                    <span class="pill-badge" id="timer-pill" style="display:none;">⏱️ 00:00</span>
+                    <span class="pill-badge" id="axe-pill" style="display:none;">🪓 ขวาน: พร้อม</span>
+                    <span class="pill-badge" id="relic-pill" style="display:none;">📜 0/3</span>
+                </div>
+            </div>
+
+            <div class="hud-right-cluster">
+                <div class="objective-box">
+                    <div class="floor-badge" id="orientation-badge">แนวนอน</div>
+                    <div class="floor-badge" id="floor-indicator">ชั้น 1</div>
+                    <div class="key-count" id="key-status">💰 0 / 3</div>
+                </div>
+
+                <div id="look-joystick" title="ลากซ้าย-ขวาเพื่อมองไกลขึ้น 2 เท่า">
+                    <div id="look-knob">👀</div>
+                    <div class="look-hint">มองไกล</div>
+                </div>
+
+                <button id="top-gear-btn" title="กลับสู่หน้าเมนูหลัก (ESC)">⚙️</button>
+            </div>
+        </div>
+
+        <div id="action-prompt">กด [โต้ตอบ]</div>
+        <div id="event-banner"></div>
+
+        <div id="touch-controls">
+            <div class="dpad-cluster">
+                <button class="ctrl-btn dpad-btn" id="btn-up">▲</button>
+                <button class="ctrl-btn dpad-btn" id="btn-left">◀</button>
+                <button class="ctrl-btn dpad-btn" id="btn-down">▼</button>
+                <button class="ctrl-btn dpad-btn" id="btn-right">▶</button>
+            </div>
+
+            <div class="action-cluster">
+                <button class="ctrl-btn round-btn" id="btn-axe">
+                    <span>🪓</span>
+                    <span>ฟันขวาน</span>
+                    <span class="btn-sub" id="axe-cd-label">พร้อม</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-jump">
+                    <span>🦘</span>
+                    <span>กระโดด</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-kick">
+                    <span>🦶</span>
+                    <span>ถีบ</span>
+                    <span class="btn-sub" id="kick-cd-label">พร้อม</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-flashlight">
+                    <span>🔦</span>
+                    <span>ไฟฉาย</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-interact">
+                    <span>🖐️</span>
+                    <span>เปิด-ซ่อน</span>
+                </button>
+                <button class="ctrl-btn round-btn" id="btn-sprint">
+                    <span>⚡</span>
+                    <span>วิ่งเร็ว</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay-screen">
+            <div class="title-glitch">SHADOW SCHOOL 2D : ลุงผีอีสาน</div>
+            <p class="subtitle">
+                สวมบท <b>โจรชุดดำ 🥷</b> บุกโรงเรียนร้าง เก็บ <b>ถุงเงิน 💰</b> ให้ครบแล้วตามเส้นแสงสีขาวกลับไปประตูชั้น 1!<br>
+                ระวัง <b>ลุงผีอีสานหลังค่อมตาแดง</b> — กด <b>เล่น</b> เพื่อเลือกโหมดความยาก หรือกด <b>History</b> เพื่อดูฉากจบที่ปลดล็อกแล้ว
+            </p>
+
+            <div style="display:flex; flex-direction:column; gap:10px; align-items:center; width:100%; max-width:340px;">
+                <button class="primary-btn" id="open-mode-select-btn" style="width:100%;">▶ เล่น (เลือกโหมด)</button>
+                <button class="menu-secondary-btn" id="open-history-btn" style="width:100%;">📜 History (ฉากจบที่ปลดล็อก)</button>
+                <button class="menu-secondary-btn menu-exit-btn" id="exit-game-btn" style="width:100%;">🚪 ออกเกม</button>
+            </div>
+        </div>
+
+        <div id="mode-select-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch">เลือกโหมดความยาก</div>
+            <p class="subtitle">เลือกโหมดที่ต้องการก่อนเข้าสู่โรงเรียนร้าง</p>
+
+            <div class="mode-selector">
+                <button class="mode-btn selected" data-mode="easy">🟢 ง่าย (3 ถุงเงิน)</button>
+                <button class="mode-btn" data-mode="medium">🟡 ปานกลาง (5 ถุงเงิน)</button>
+                <button class="mode-btn" data-mode="hard">🔴 ยาก (10 ถุงเงิน)</button>
+                <button class="mode-btn" data-mode="nightmare">💀 NIGHTMARE (40 ถุงเงิน • ลงโทษ 80 ถุงที่ 3:15)</button>
+            </div>
+
+            <div class="controls-guide">
+                <div><b>A / D หรือ ◀ / ▶:</b> เดินซ้าย-ขวา</div>
+                <div><b>W / S หรือ ▲ / ▼:</b> ขึ้น-ลงบันได</div>
+                <div><b>Space / ปุ่มกระโดด:</b> กระโดดข้ามสิ่งกีดขวาง</div>
+                <div><b>K / ปุ่มถีบ:</b> ถีบสวน/สตั้น (มีแสงดาวขาว → แดงช่วยกะจังหวะ)</div>
+                <div><b>J / ปุ่มฟันขวาน:</b> ฟัน/Parry ขวาน (Nightmare)</div>
+                <div><b>Shift / E / F / ESC:</b> วิ่งพุ่ง 3 Stack / เปิด-ค้น / ไฟฉาย / เมนูหลัก</div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button class="primary-btn" id="start-btn">เริ่มปล้นโรงเรียนร้าง</button>
+                <button class="menu-secondary-btn" id="back-to-main-from-mode-btn">◀ กลับหน้าเมนู</button>
+            </div>
+        </div>
+
+        <div id="history-modal" class="overlay-screen" style="display: none;">
+            <div class="modal-card">
+                <h3>📜 ประวัติฉากจบ (Ending History)</h3>
+                <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">แสดงเฉพาะฉากจบที่คุณได้รับแล้ว กดเพื่อเปิดดูฉากคัตซีนย้อนหลังได้</p>
+                <div id="history-list" class="history-list"></div>
+                <button class="primary-btn" id="close-history-btn" style="width:100%;">ปิดหน้าต่าง History</button>
+            </div>
+        </div>
+
+        <div id="doc-modal" class="overlay-screen" style="display: none;">
+            <div class="modal-card">
+                <h3 id="doc-title">เอกสารปริศนา</h3>
+                <p id="doc-body"></p>
+                <button class="primary-btn" id="doc-close-btn" style="width:100%;">ปิดเอกสาร</button>
+            </div>
+        </div>
+
+        <div id="uncle-choice-modal" class="overlay-screen" style="display: none;">
+            <div class="modal-card">
+                <h3>ลุงผีอีสานตัวจริงล้มลงแล้ว!</h3>
+                <p id="uncle-choice-desc">ลุงนอนหมดแรงอยู่ตรงหน้า คุณจะทำอย่างไร?</p>
+                <div class="choice-btn-group">
+                    <button class="choice-btn choice-kill" id="choice-kill-btn">🪓 ฆ่าลุง</button>
+                    <button class="choice-btn choice-amulet" id="choice-amulet-btn" style="display:none;">📿 ใส่สร้อยพระให้ลุง</button>
+                    <button class="choice-btn choice-cancel" id="choice-cancel-btn">ยกเลิก</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cutscene-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch" id="cutscene-title">ฉากจบ...</div>
+            <canvas id="cutscene-canvas" width="680" height="300"></canvas>
+            <p id="cutscene-caption"></p>
+            <button class="primary-btn" id="cutscene-skip-btn" style="display:none;">ดูสรุปฉากจบ</button>
+        </div>
+
+        <div id="gameover-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch" id="gameover-title">โจรสิ้นท่า...</div>
+            <p class="subtitle" id="gameover-reason">คุณเสียชีวิตครบ 3 ครั้งในโรงเรียนร้าง</p>
+            <button class="primary-btn" id="retry-btn">กลับสู่หน้าเลือกโหมด</button>
+        </div>
+
+        <div id="win-screen" class="overlay-screen" style="display: none;">
+            <div class="title-glitch win-title" id="win-title">ปล้นสำเร็จ!</div>
+            <p class="subtitle" id="win-stats">คุณกวาดถุงเงินครบและหนีออกจากโรงเรียนร้างได้สำเร็จ</p>
+            <button class="primary-btn" id="win-retry-btn">เล่นอีกรอบ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.lastStepTime = 0;
+        this.lastUncleStepTime = 0;
+        this.lastHeartbeatTime = 0;
+        this.lastSpeechTime = 0;
+        this.droneStarted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+        this.enabled = true;
+        if (!this.droneStarted) {
+            this.startAmbientDrone();
+            this.droneStarted = true;
+        }
+
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                const unlockUtter = new SpeechSynthesisUtterance(' ');
+                unlockUtter.volume = 0;
+                window.speechSynthesis.speak(unlockUtter);
+            }
+        } catch (err) {}
+    }
+
+    startAmbientDrone() {
+        if (!this.ctx) return;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'sine';
+        osc1.frequency.value = 42;
+        osc2.frequency.value = 44.5;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 110;
+        gain.gain.value = 0.038;
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start();
+        osc2.start();
+    }
+
+    synthesizeUncleVoice(text, volumeRatio = 1.0, emotion = 'normal') {
+        if (!this.enabled || !this.ctx || volumeRatio <= 0.02) return;
+        const now = this.ctx.currentTime;
+
+        const clean = text.replace(/[!?.ๆ]+/g, ' ').trim();
+        const chunks = clean.split(/\s+/).filter(Boolean);
+        let syllables = [];
+        for (const word of chunks) {
+            const count = Math.max(1, Math.min(4, Math.ceil(word.length / 3.4)));
+            for (let i = 0; i < count; i++) {
+                syllables.push(word);
+            }
+        }
+        if (syllables.length === 0) syllables = ['อือ'];
+        syllables = syllables.slice(0, 10);
+
+        const vowelFormants = [
+            { f1: 680, f2: 1120 },
+            { f1: 420, f2: 1850 },
+            { f1: 460, f2: 860 },
+            { f1: 540, f2: 1380 }
+        ];
+
+        const isAngry = emotion === 'angry' || text.includes('!');
+        const basePitch = isAngry ? 108 : 88;
+        const stepDur = isAngry ? 0.145 : 0.175;
+        const masterVol = Math.min(0.42, Math.max(0.06, volumeRatio * (isAngry ? 0.38 : 0.28)));
+
+        const noiseLen = Math.floor(this.ctx.sampleRate * 0.14);
+        const noiseBuf = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+        const nData = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+            nData[i] = (Math.random() * 2 - 1) * 0.35;
+        }
+
+        syllables.forEach((syl, idx) => {
+            const t0 = now + idx * stepDur;
+            const dur = stepDur * 0.84;
+            const form = vowelFormants[(idx + syl.length) % vowelFormants.length];
+
+            const glottal = this.ctx.createOscillator();
+            const sub = this.ctx.createOscillator();
+            glottal.type = 'sawtooth';
+            sub.type = 'triangle';
+
+            const pitchJitter = ((idx % 3) - 1) * 7 + (isAngry ? 10 : 0);
+            const startF = basePitch + pitchJitter;
+            const endF = isAngry ? startF * 1.12 : startF * 0.88;
+
+            glottal.frequency.setValueAtTime(startF, t0);
+            glottal.frequency.exponentialRampToValueAtTime(Math.max(55, endF), t0 + dur);
+
+            sub.frequency.setValueAtTime(startF * 0.5, t0);
+            sub.frequency.exponentialRampToValueAtTime(Math.max(32, endF * 0.5), t0 + dur);
+
+            const f1Filter = this.ctx.createBiquadFilter();
+            f1Filter.type = 'bandpass';
+            f1Filter.frequency.setValueAtTime(form.f1, t0);
+            f1Filter.Q.value = 5.5;
+
+            const f2Filter = this.ctx.createBiquadFilter();
+            f2Filter.type = 'bandpass';
+            f2Filter.frequency.setValueAtTime(form.f2, t0);
+            f2Filter.Q.value = 6.5;
+
+            const rasp = this.ctx.createBufferSource();
+            rasp.buffer = noiseBuf;
+            const raspFilter = this.ctx.createBiquadFilter();
+            raspFilter.type = 'bandpass';
+            raspFilter.frequency.value = 950;
+            raspFilter.Q.value = 2.0;
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.001, t0);
+            env.gain.linearRampToValueAtTime(masterVol, t0 + 0.02);
+            env.gain.setValueAtTime(masterVol * 0.85, t0 + dur * 0.65);
+            env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+            const raspGain = this.ctx.createGain();
+            raspGain.gain.setValueAtTime(masterVol * 0.22, t0);
+            raspGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+            glottal.connect(f1Filter);
+            glottal.connect(f2Filter);
+            sub.connect(f1Filter);
+
+            f1Filter.connect(env);
+            f2Filter.connect(env);
+            env.connect(this.ctx.destination);
+
+            rasp.connect(raspFilter);
+            raspFilter.connect(raspGain);
+            raspGain.connect(this.ctx.destination);
+
+            glottal.start(t0);
+            sub.start(t0);
+            rasp.start(t0);
+
+            glottal.stop(t0 + dur + 0.01);
+            sub.stop(t0 + dur + 0.01);
+            rasp.stop(t0 + dur + 0.01);
+        });
+    }
+
+    speakIsan(text, volumeRatio = 1.0, force = false, speakerGhost = null) {
+        if (!text) return;
+        const targetGhost = speakerGhost || ghost;
+        const now = performance.now();
+        if (!force && now - this.lastSpeechTime < 1400) return;
+        this.lastSpeechTime = now;
+
+        targetGhost.speechText = text;
+        targetGhost.speechTimer = Math.max(2.2, Math.min(3.8, text.length * 0.14));
+
+        const isAngry = text.includes('!') || targetGhost.hasShotgun || targetGhost.state === 'CHASE';
+        this.synthesizeUncleVoice(text, volumeRatio, isAngry ? 'angry' : 'normal');
+
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'th-TH';
+                utter.pitch = 0.52;
+                utter.rate = 0.85;
+                utter.volume = Math.max(0.15, Math.min(1.0, volumeRatio));
+
+                const voices = window.speechSynthesis.getVoices();
+                const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('th'));
+                if (thVoice) utter.voice = thVoice;
+
+                window.speechSynthesis.speak(utter);
+            }
+        } catch (err) {}
+    }
+
+    playFootstep(isSprinting) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const interval = isSprinting ? 0.24 : 0.44;
+        if (now - this.lastStepTime < interval) return;
+        this.lastStepTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isSprinting ? 115 : 85, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.07);
+
+        gain.gain.setValueAtTime(isSprinting ? 0.12 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    }
+
+    playUncleFootstep(volumeScale, onStairs = false) {
+        if (!this.enabled || !this.ctx || volumeScale <= 0.02) return;
+        const now = this.ctx.currentTime;
+        const interval = onStairs ? 0.68 : 0.52;
+        if (now - this.lastUncleStepTime < interval) return;
+        this.lastUncleStepTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(onStairs ? 78 : 65, now);
+        osc.frequency.exponentialRampToValueAtTime(26, now + 0.11);
+
+        const vol = Math.min(0.32, volumeScale * 0.28);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+
+        const tap = this.ctx.createOscillator();
+        const tapGain = this.ctx.createGain();
+        tap.type = 'triangle';
+        tap.frequency.setValueAtTime(240, now + 0.14);
+        tap.frequency.exponentialRampToValueAtTime(95, now + 0.19);
+        tapGain.gain.setValueAtTime(vol * 0.65, now + 0.14);
+        tapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        tap.connect(tapGain);
+        tapGain.connect(this.ctx.destination);
+        tap.start(now + 0.14);
+        tap.stop(now + 0.21);
+    }
+
+    playHeartbeat(intensity) {
+        if (!this.enabled || !this.ctx || intensity <= 0.05) return;
+        const now = this.ctx.currentTime;
+        const interval = Math.max(0.34, 1.18 - intensity * 0.78);
+        if (now - this.lastHeartbeatTime < interval) return;
+        this.lastHeartbeatTime = now;
+
+        const beat = (delay, vol) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(56, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(26, now + delay + 0.12);
+
+            gain.gain.setValueAtTime(vol * intensity, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.13);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.14);
+        };
+
+        beat(0, 0.30);
+        beat(0.16, 0.18);
+    }
+
+    playClick() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.04);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    }
+
+    playDoor() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.linearRampToValueAtTime(88, now + 0.22);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+    }
+
+    playStairs() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [150, 185, 220].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.09, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.09);
+        });
+    }
+
+    playPickup() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.055);
+            osc.stop(now + idx * 0.055 + 0.17);
+        });
+    }
+
+    playKick(powerLevel = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 + powerLevel * 30, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.20);
+    }
+
+    playAxeSwing(isParry = false) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isParry ? 'square' : 'sawtooth';
+        osc.frequency.setValueAtTime(isParry ? 740 : 280, now);
+        osc.frequency.exponentialRampToValueAtTime(isParry ? 1280 : 75, now + 0.18);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.20);
+    }
+
+    playShotgun() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * 0.30);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(920, now);
+        filter.frequency.exponentialRampToValueAtTime(110, now + 0.29);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+
+    playDamage() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(155, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.32);
+        gain.gain.setValueAtTime(0.30, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+    }
+}
+
+const sound = new SoundEngine();
+
+const BASE_BUILDING_WIDTH = 2200;
+const FLOOR_HEIGHT = 210;
+const EXIT_X = 110;
+const ROOM_SPAN = 420;
+
+let BUILDING_WIDTH = BASE_BUILDING_WIDTH;
+let NUM_FLOORS = 3;
+
+const DIFFICULTIES = {
+    easy:      { label: 'ง่าย',      bags: 3,  finalBagShotgun: false, walkSpeed: 76, chaseSpeed: 136, widthMult: 1, floors: 3, uncleCount: 1 },
+    medium:    { label: 'ปานกลาง',  bags: 5,  finalBagShotgun: true,  walkSpeed: 84, chaseSpeed: 148, widthMult: 2, floors: 3, uncleCount: 1 },
+    hard:      { label: 'ยาก',       bags: 10, finalBagShotgun: true,  walkSpeed: 92, chaseSpeed: 160, widthMult: 2, floors: 3, uncleCount: 2 },
+    nightmare: { label: 'NIGHTMARE', bags: 40, finalBagShotgun: false, walkSpeed: 98, chaseSpeed: 168, widthMult: 4, floors: 6, uncleCount: 1 }
+};
+
+let selectedDifficulty = 'easy';
+
+let STAIRS = [];
+let LOCKERS = [];
+let CEILING_LIGHTS = [];
+let DRAWERS = [];
+
+const ISAN_LINES = {
+    firstSpot: 'มึงเป็นใผ',
+    playerSprintAway: 'มึงสิไปใส',
+    escaped: 'มันไปใสว่ะ',
+    reSpot: ['หยุดแมะ', 'กูเจอะแล้ว'],
+    idleRandom: [
+        'ไผมาเดินแถวนี้วะ',
+        'มืดคักแท้หนอคืนนี้',
+        'คือได้ยินเสียงกุกกักอยู่แถวนี้',
+        'อย่าให้กูพ้อเด้อ บักขี้ลัก',
+        'เวรยามกะบ่มีไผมาเปลี่ยน',
+        'เสียงหย่างไผอยู่ชั้นบนหั่นน่ะ'
+    ],
+    kickedProfanity: [
+        'บักห่ามึงเอ๊ย! ถีบหลังกูติ๊!',
+        'โอ๊ย บักปอบ! ถีบคนเฒ่าซ่ำนี่เลยติ๊!',
+        'มึงกล้าถีบกูติ! บักผีบ้า!'
+    ],
+    rageShotgun: 'มึงถีบกูตอนบ่ทันเห็นติ๊! เดี๋ยวเจอลูกซองกู!'
+};
+
+const DIARY_STORIES = [
+    'วันที่ 14 ตุลาคม — ข้าพเจ้าเฝ้าเวรยามตึกเรียนนี้มาเกือบยี่สิบปี คืนนี้ฝนตกหนักและไฟชั้นบนติดๆ ดับๆ ข้าพเจ้ารู้สึกเหมือนมีเงาบางอย่างเดินตามหลังอยู่ตลอดเวลา หากเกิดอะไรขึ้นกับข้าพเจ้า ขอให้รู้ไว้ว่าข้าพเจ้าไม่ได้หนีไปไหน... ลงชื่อ พล',
+    'บันทึกฉบับสุดท้าย — เสียงกระซิบจากห้องเก็บของชั้นบนเรียกชื่อข้าพเจ้าทุกคืน ข้าพเจ้าเอาสร้อยพระติดตัวไว้ตลอดแต่โซ่เริ่มขึ้นสนิมแล้ว ถ้าพรุ่งนี้เช้าไม่มีใครเห็นข้าพเจ้า แปลว่าข้าพเจ้าถูกขังอยู่ในโรงเรียนนี้ตลอดกาล... ลงชื่อ พล',
+    'สมุดบันทึกเวรยาม — มีคนลือว่าใต้พื้นตึกเรียนมีทองและเงินเก่าซ่อนอยู่ ข้าพเจ้าเดินตรวจทุกชั้นจนหลังค่อมไปหมดแล้ว แต่คืนนี้ประตูล็อกเองทุกบาน ข้าพเจ้าหาทางออกไม่เจอเลย... ลงชื่อ พล',
+    'หน้าที่ขาดวิ่น — ข้าพเจ้าได้ยินเสียงฝีเท้าคนแปลกหน้าแอบเข้ามาในตึกยามวิกาล ข้าพเจ้าจะไม่ยอมให้ใครมาแตะต้องของในโรงเรียนนี้เด็ดขาด แม้ร่างกายข้าพเจ้าจะเริ่มเย็นเฉียบเหมือนคนตายแล้วก็ตาม... ลงชื่อ พล'
+];
+
+const raindrops = Array.from({ length: 70 }, () => ({
+    x: Math.random() * 140,
+    y: Math.random() * 110,
+    speed: 260 + Math.random() * 140
+}));
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const lightCanvas = document.createElement('canvas');
+const lightCtx = lightCanvas.getContext('2d');
+
+let gameState = 'START';
+let bagsCollected = 0;
+let startTime = 0;
+let elapsedNightmareSec = 0;
+let lastTimestamp = 0;
+let screenShake = 0;
+let damageFlash = 0;
+let stairCooldown = 0;
+let bannerTimer = 0;
+
+let schoolLightsOn = true;
+let lightToggleTimer = 11.0;
+
+let doors = [];
+let crates = [];
+let items = [];
+let muzzleFlashes = [];
+let ghosts = [];
+
+const ENDING_CATALOG = {
+    MASTER_STEALING_RUNNER: {
+        title: 'master stilling runner ending🥷💸',
+        caption: 'เก็บครบ 40 ถุงแล้วหนีออกทันภายใน 2 นาที 15 วินาทีในโหมด Nightmare! โจรฝีเท้าไวระดับปรมาจารย์กวาดเงินหนีไปได้แบบไร้ร่องรอย 🥷💸',
+        summary: 'คุณเก็บครบ 40 ถุงและหนีออกได้ภายใน 2 นาที 15 วินาทีในโหมด Nightmare!'
+    },
+    ENDING_1: {
+        title: 'Ending 1 : "ชนะ?"',
+        caption: 'คุณเก็บถุงเงินตามเวลาทันและเดินออกจากโรงเรียนร้างได้สำเร็จ... แต่ทำไมความรู้สึกถึงยังค้างคาใจอยู่?',
+        summary: 'คุณเก็บถุงเงินตามเวลาทันและเดินออกจากโรงเรียนร้างได้สำเร็จ... แต่ทำไมความรู้สึกถึงยังค้างคาใจอยู่?'
+    },
+    ENDING_1_1: {
+        title: 'Ending 1.1 : "ไม่พอ"',
+        caption: 'คุณรีบวิ่งออกจากประตูพร้อมถุงเงินเพียง 40 ถุง... แต่เงาผีลุงดักรออยู่หน้าประตูและสังหารคุณทันที!',
+        summary: 'เงินที่หยิบมาไม่พอต่อความโลภ... คุณโดนผีดักฆ่าตายที่หน้าทางออก'
+    },
+    ENDING_2: {
+        title: 'Ending 2 : "ความโลภ"',
+        caption: 'ผีดักทางหน้าประตูเหมือนเดิม — แต่คุณเหวี่ยงถุงเงินทั้ง 80 ถุงทับคอผีจนตาย พร้อมตะโกนลั่นว่า:\n"เงินกูเยอะจนทับ คอพ่อมึงตาย ได้เลย🗣️🔥"',
+        summary: '"เงินกูเยอะจนทับ คอพ่อมึงตาย ได้เลย🗣️🔥" — คุณใช้ถุงเงิน 80 ถุงทับคอผีตายแล้วเดินจากไปอย่างผู้มั่งคั่ง!'
+    },
+    ENDING_3: {
+        title: 'Ending 3 : "ผู้ชนะ"',
+        caption: 'หน้าจอมืดลงสักพัก... ก่อนจะเผยภาพคุณนั่งจิบไวน์อย่างสบายใจในตึกหรู... ทว่าข้างหลังกลับมีเงาผีลุงโผล่มายืนจ้องอยู่!',
+        summary: 'คุณโค่นผีลุงทั้งสองด้วยขวานและเสวยสุขบนตึกหรู... โดยไม่รู้ว่าวิญญาณลุงยังตามติดอยู่ข้างหลัง'
+    },
+    BAD_ENDING_MISTAKE: {
+        title: 'Bad Ending : "ผิดพลาด"',
+        caption: 'คุณกดฆ่าลุงตัวจริงโดยลืมกำจัดตัวปลอม! ตัวปลอมวิ่งคว้าปืนยิงทั้งคุณและลุงตัวจริงจนตาย... ก่อนจะแปลงร่างสวมรอยเป็นตัวคุณ!',
+        summary: 'ลุงตัวปลอมยิงคุณและตัวจริงตาย ก่อนแปลงร่างเป็นคุณออกไปใช้ชีวิตแทน...'
+    },
+    TRUE_ENDING: {
+        title: 'TRUE ENDING',
+        caption: 'แสงสีขาวสว่างวาบ ลุงพลกลับคืนร่างมนุษย์: "ลุงคงอยู่ได้ไม่นานแล้ว ครึ่งที่เป็นคนอ่อนแอมาก... เอาของในนี้ไปให้หมดเลย ลุงไม่เสียดาย"\nบนตึกหรูยามค่ำคืน วิญญาณสีทองของลุงพลปรากฏขึ้นข้างหลังอย่างสงบสุข',
+        summary: 'คุณช่วยปลดปล่อยลุงพลด้วยสร้อยพระ และได้รับมรดกทั้งหมดอย่างสงบสุข'
+    },
+    TRUE_ENDING_MONEY: {
+        title: 'TRUE ENDING : MONEY EDITION',
+        caption: 'ด้วยเงินมหาศาลทั้ง 80 ถุง คุณพาลุงพลไปรักษาจนหายขาดเป็นปกติ! ทั้งคู่ใช้ชีวิตอย่างมั่งคั่งในตึกที่หรูหรายิ่งกว่าเดิมโดยไม่มีคำสาปผีอีกต่อไป',
+        summary: 'คุณใช้เงิน 80 ถุงรักษาลุงพลจนหายขาด และใช้ชีวิตในตึกสุดหรูอย่างสมบูรณ์แบบ!'
+    },
+    ENDING_4: {
+        title: 'Ending 4 : "ผิดพลาดมหันต์"',
+        caption: 'คุณสวมสร้อยพระให้ลุงพลจนกลับเป็นคนสำเร็จ... แต่ลืมฆ่าตัวปลอม! ตัวปลอมพุ่งเข้ามาสังหารทุกคนจนหมด แล้วแปลงร่างสวมรอยเป็นคุณ!',
+        summary: 'ลุงตัวปลอมสังหารทั้งคุณและลุงพลที่เพิ่งกลับเป็นคน ก่อนแปลงร่างเป็นคุณ...'
+    },
+    ENDING_5: {
+        title: 'Ending 5 : "เลวเกินไป"',
+        caption: 'ตัวปลอมยิงไม่เข้า คุณบีบคอตัวปลอมและฆ่าทิ้งทั้งคู่! ทว่าพอเดินพ้นประตู สร้อยพระที่สวมกลับเรืองแสงแผดเผาร่างคุณจนเสียโฉมไปทั้งตัว!',
+        summary: 'พุทธคุณของสร้อยพระแผดเผาร่างคุณจนเสียโฉมไปหมด โทษฐานสังหารลุงอย่างโหดเหี้ยม'
+    }
+};
+
+let unlockedEndings = {};
+try {
+    unlockedEndings = JSON.parse(localStorage.getItem('shadowSchoolUnlockedEndings') || '{}') || {};
+} catch (e) {
+    unlockedEndings = {};
+}
+
+function recordUnlockedEnding(endingKey) {
+    if (!ENDING_CATALOG[endingKey]) return;
+    unlockedEndings[endingKey] = true;
+    try {
+        localStorage.setItem('shadowSchoolUnlockedEndings', JSON.stringify(unlockedEndings));
+    } catch (e) {}
+}
+
+let laserTraps = [];
+let soundHeatHistory = [];
+let noiseComboMultiplier = 1.0;
+let lastNoiseEventTime = 0;
+
+const nightmareState = {
+    radarTimer: 30.0,
+    redGlowTimer: 0,
+    redGlowX: 0,
+    redGlowFloor: 0,
+    redGlowZ: 0,
+    min3Triggered: false,
+    min4Triggered: false,
+    min5Triggered: false,
+    min6Triggered: false,
+    targetBags: 40,
+    axeSpawned: false,
+    axeX: 0,
+    axeFloor: 5,
+    axeCollected: false,
+    hasNewspaper: false,
+    hasDiary: false,
+    hasAmulet: false,
+    diaryText: '',
+    fakeUncleKilled: false,
+    realUncleDefeated: false,
+    cutsceneAnimTimer: 0,
+    cutsceneType: '',
+    cutsceneTimerId: null,
+    radarInvestigatePending: false,
+    radarInvestigateDelay: 0,
+    radarTargetX: 0,
+    radarTargetFloor: 0,
+    radarForcedMarchActive: false,
+    bagBatchRemaining: 0,
+    bagCollectedInBatch: 0,
+    bagRespawnTimer: -1,
+    roofAxeNotified: false,
+    sandevistanTimer: 0,
+    sandevistanCooldown: 0,
+    sandevistanDoubleAttackReady: false,
+    hideAmbushActive: false,
+    hideAmbushTimer: 0,
+    hideAmbushX: 0,
+    hideAmbushFloor: 0
+};
+
+const player = {
+    x: EXIT_X + 35,
+    floor: 0,
+    z: 0,
+    vz: 0,
+    facing: 1,
+    speed: 175,
+    sprintSpeed: 295,
+    lives: 3,
+    maxLives: 3,
+    hp: 100,
+    maxHp: 100,
+    stamina: 100,
+    maxStamina: 100,
+    exhausted: false,
+    energyTimer: 0,
+    kickCooldown: 0,
+    kickAnim: 0,
+    axeCooldown: 0,
+    axeAnim: 0,
+    flashlightOn: true,
+    battery: 100,
+    maxBattery: 100,
+    isHiding: false,
+    invulnTimer: 0,
+    walkAnim: 0,
+    lookPan: 0,
+    dashStacks: 3,
+    maxDashStacks: 3,
+    dashRechargeTimer: 0,
+    dashAnimTimer: 0,
+    dashInvulnTimer: 0,
+    slowDebuffTimer: 0,
+    trapClearTarget: null,
+    trapClearProgress: 0
+};
+
+function createGhostEntity(id, isFake = false, caneOnly = false) {
+    return {
+        id,
+        isFake,
+        caneOnly,
+        x: 1800,
+        floor: 2,
+        facing: -1,
+        state: 'PATROL',
+        targetX: 800,
+        targetFloor: 2,
+        hasSpottedBefore: false,
+        wasChasing: false,
+        stunTimer: 0,
+        attackCooldown: 0,
+        swingAnim: 0,
+        doorBashTimer: 0,
+        stairProgress: 0,
+        stairFromFloor: 0,
+        stairToFloor: 0,
+        onStairs: false,
+        idleSpeechTimer: 4.0 + id * 1.5,
+        speechText: '',
+        speechTimer: 0,
+        hasShotgun: false,
+        rageFromUnseenKick: false,
+        shotCooldown: 0,
+        hp: isFake ? 10 : 100,
+        maxHp: isFake ? 10 : 100,
+        defeated: false,
+        dissolved: false,
+        telegraphTimer: 0,
+        windupTimer: 0,
+        windupAction: null,
+        trapPlaceTimer: 0,
+        trapPlaceCooldown: 4.5,
+        trapPlacedCount: 0,
+        darkAmbushTimer: 0,
+        darkAmbushX: 0
+    };
+}
+
+let ghost = createGhostEntity(0, false, false);
+
+const lookJoystick = {
+    active: false,
+    pointerId: null,
+    maxRadius: 18
+};
+
+const keysDown = {};
+const touchState = {
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    sprint: false
+};
+
+function showBanner(text, duration = 2.4) {
+    const el = document.getElementById('event-banner');
+    el.textContent = text;
+    el.style.display = 'block';
+    bannerTimer = duration;
+}
+
+function buildWorldArchitecture(cfg) {
+    BUILDING_WIDTH = BASE_BUILDING_WIDTH * cfg.widthMult;
+    NUM_FLOORS = cfg.floors;
+
+    STAIRS = [];
+    for (let f = 0; f < NUM_FLOORS - 1; f++) {
+        const countPerFloor = 2 * cfg.widthMult;
+        for (let i = 0; i < countPerFloor; i++) {
+            const segW = (BUILDING_WIDTH - 480) / countPerFloor;
+            const offset = (f % 2 === 0) ? 0.35 : 0.65;
+            const sx = Math.round(280 + i * segW + segW * offset);
+            STAIRS.push({ x: sx, fromFloor: f, toFloor: f + 1 });
+        }
+    }
+
+    LOCKERS = [];
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        if (selectedDifficulty === 'nightmare' && f === NUM_FLOORS - 1) continue;
+        const count = 2 * cfg.widthMult;
+        for (let i = 0; i < count; i++) {
+            const lx = Math.round(540 + i * ((BUILDING_WIDTH - 800) / count) + (f % 2) * 140);
+            LOCKERS.push({ floor: f, x: Math.min(BUILDING_WIDTH - 140, lx) });
+        }
+    }
+
+    CEILING_LIGHTS = [];
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        if (selectedDifficulty === 'nightmare' && f === NUM_FLOORS - 1) continue;
+        const count = 3 * cfg.widthMult;
+        for (let i = 0; i < count; i++) {
+            const lx = Math.round(260 + i * ((BUILDING_WIDTH - 460) / count));
+            CEILING_LIGHTS.push({ floor: f, x: lx, phase: (f * 1.3 + i * 0.9) % 5 });
+        }
+    }
+
+    doors = [];
+    let doorId = 1;
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        if (selectedDifficulty === 'nightmare' && f === NUM_FLOORS - 1) continue;
+        const count = (f === 1 ? 3 : 2) * cfg.widthMult;
+        for (let i = 0; i < count; i++) {
+            const dx = Math.round(480 + i * ((BUILDING_WIDTH - 760) / count) + (f % 2) * 90);
+            doors.push({ id: doorId++, floor: f, x: Math.min(BUILDING_WIDTH - 160, dx), isOpen: false });
+        }
+    }
+
+    crates = [];
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        const count = 2 * cfg.widthMult;
+        for (let i = 0; i < count; i++) {
+            const cx = Math.round(780 + i * ((BUILDING_WIDTH - 1020) / count) + (f % 2) * 110);
+            crates.push({ floor: f, x: Math.min(BUILDING_WIDTH - 150, cx), vx: 0 });
+        }
+    }
+
+    DRAWERS = [];
+    if (selectedDifficulty === 'nightmare') {
+        for (let f = 0; f < NUM_FLOORS - 1; f++) {
+            const drawersPerFloor = 9;
+            for (let i = 0; i < drawersPerFloor; i++) {
+                const dx = Math.round(340 + i * ((BUILDING_WIDTH - 640) / (drawersPerFloor - 1)));
+                DRAWERS.push({
+                    floor: f,
+                    x: dx,
+                    searched: false,
+                    hasBag: false
+                });
+            }
+        }
+    }
+}
+
+function getRandomSpawnPoint(usedPoints, minSpacing = 120, excludeRoof = false) {
+    const maxFloor = excludeRoof ? Math.max(1, NUM_FLOORS - 1) : NUM_FLOORS;
+    for (let attempt = 0; attempt < 80; attempt++) {
+        const f = Math.floor(Math.random() * maxFloor);
+        const x = Math.round(230 + Math.random() * (BUILDING_WIDTH - 360));
+        let tooClose = false;
+        for (const pt of usedPoints) {
+            if (pt.floor === f && Math.abs(pt.x - x) < minSpacing) {
+                tooClose = true;
+                break;
+            }
+        }
+        if (!tooClose) {
+            const pt = { floor: f, x };
+            usedPoints.push(pt);
+            return pt;
+        }
+    }
+    const fallback = { floor: Math.floor(Math.random() * maxFloor), x: Math.round(250 + Math.random() * (BUILDING_WIDTH - 400)) };
+    usedPoints.push(fallback);
+    return fallback;
+}
+
+function pickRandomSafeLocation(minDistFromPlayer = 620) {
+    const maxFloor = selectedDifficulty === 'nightmare' ? NUM_FLOORS - 1 : NUM_FLOORS;
+    for (let i = 0; i < 40; i++) {
+        const f = Math.floor(Math.random() * maxFloor);
+        const x = 180 + Math.random() * (BUILDING_WIDTH - 360);
+        const dist = Math.hypot(x - player.x, (f - player.floor) * 280);
+        if (dist >= minDistFromPlayer) {
+            return { floor: f, x };
+        }
+    }
+    return { floor: (player.floor + 2) % maxFloor, x: BUILDING_WIDTH - 240 };
+}
+
+function respawnPlayerRandomSpot() {
+    const spot = pickRandomSafeLocation(450);
+    player.floor = spot.floor;
+    player.x = spot.x;
+    player.z = 0;
+    player.vz = 0;
+    player.hp = 100;
+    player.stamina = 100;
+    player.exhausted = false;
+    player.isHiding = false;
+    player.invulnTimer = 1.6;
+    showBanner(`โจรเสียชีวิต! เหลือ ${player.lives} ชีวิต — สุ่มจุดเกิดใหม่ในโรงเรียน`, 2.6);
+}
+
+function spawnNightmareBagBatch() {
+    const used = [{ floor: player.floor, x: player.x }];
+    const spawnedPts = [];
+    const floorsToGuarantee = Math.min(10, NUM_FLOORS);
+    for (let f = 0; f < floorsToGuarantee; f++) {
+        let xPos = Math.round(220 + Math.random() * (BUILDING_WIDTH - 360));
+        for (let attempt = 0; attempt < 30; attempt++) {
+            const candX = Math.round(220 + Math.random() * (BUILDING_WIDTH - 360));
+            if (!used.some(u => u.floor === f && Math.abs(u.x - candX) < 170)) {
+                xPos = candX;
+                break;
+            }
+        }
+        used.push({ floor: f, x: xPos });
+        spawnedPts.push({ floor: f, x: xPos });
+    }
+    for (let i = floorsToGuarantee; i < 10; i++) {
+        const pt = getRandomSpawnPoint(used, 175, false);
+        spawnedPts.push(pt);
+    }
+    for (const pt of spawnedPts) {
+        items.push({ type: 'BAG', floor: pt.floor, x: pt.x, collected: false, isBatchBag: true });
+    }
+    nightmareState.bagBatchRemaining = 10;
+    nightmareState.bagCollectedInBatch = 0;
+    nightmareState.bagRespawnTimer = -1;
+}
+
+function resetGame() {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    const isNightmare = selectedDifficulty === 'nightmare';
+
+    buildWorldArchitecture(cfg);
+
+    bagsCollected = 0;
+    elapsedNightmareSec = 0;
+    stairCooldown = 0;
+    schoolLightsOn = true;
+    lightToggleTimer = 10 + Math.random() * 4;
+    muzzleFlashes = [];
+
+    nightmareState.radarTimer = 30.0;
+    nightmareState.redGlowTimer = 0;
+    nightmareState.redGlowX = 0;
+    nightmareState.redGlowFloor = 0;
+    nightmareState.redGlowZ = 0;
+    nightmareState.min3Triggered = false;
+    nightmareState.min4Triggered = false;
+    nightmareState.min5Triggered = false;
+    nightmareState.min6Triggered = false;
+    nightmareState.targetBags = 40;
+    nightmareState.axeSpawned = false;
+    nightmareState.axeFloor = NUM_FLOORS - 1;
+    nightmareState.axeX = Math.round(BUILDING_WIDTH * 0.5);
+    nightmareState.axeCollected = false;
+    nightmareState.hasNewspaper = false;
+    nightmareState.hasDiary = false;
+    nightmareState.hasAmulet = false;
+    nightmareState.diaryText = DIARY_STORIES[Math.floor(Math.random() * DIARY_STORIES.length)];
+    nightmareState.fakeUncleKilled = false;
+    nightmareState.realUncleDefeated = false;
+    nightmareState.cutsceneAnimTimer = 0;
+    nightmareState.cutsceneType = '';
+    nightmareState.radarInvestigatePending = false;
+    nightmareState.radarInvestigateDelay = 0;
+    nightmareState.radarTargetX = 0;
+    nightmareState.radarTargetFloor = 0;
+    nightmareState.radarForcedMarchActive = false;
+    nightmareState.bagBatchRemaining = 0;
+    nightmareState.bagCollectedInBatch = 0;
+    nightmareState.bagRespawnTimer = -1;
+    nightmareState.roofAxeNotified = false;
+    nightmareState.sandevistanTimer = 0;
+    nightmareState.sandevistanCooldown = 0;
+    nightmareState.sandevistanDoubleAttackReady = false;
+    nightmareState.hideAmbushActive = false;
+    nightmareState.hideAmbushTimer = 0;
+    laserTraps = [];
+    soundHeatHistory = [];
+    noiseComboMultiplier = 1.0;
+    lastNoiseEventTime = 0;
+    document.getElementById('game-container').classList.remove('sandevistan-active');
+    if (nightmareState.cutsceneTimerId) {
+        clearTimeout(nightmareState.cutsceneTimerId);
+        nightmareState.cutsceneTimerId = null;
+    }
+
+    player.x = EXIT_X + 36;
+    player.floor = 0;
+    player.z = 0;
+    player.vz = 0;
+    player.facing = 1;
+    player.lives = 3;
+    player.maxLives = isNightmare ? 10 : 3;
+    player.hp = 100;
+    player.stamina = 100;
+    player.exhausted = false;
+    player.energyTimer = 0;
+    player.kickCooldown = 0;
+    player.kickAnim = 0;
+    player.axeCooldown = 0;
+    player.axeAnim = 0;
+    player.flashlightOn = true;
+    player.battery = 100;
+    player.isHiding = false;
+    player.invulnTimer = 0;
+    player.walkAnim = 0;
+    player.lookPan = 0;
+    player.dashStacks = 3;
+    player.dashRechargeTimer = 0;
+    player.dashAnimTimer = 0;
+    player.dashInvulnTimer = 0;
+    player.slowDebuffTimer = 0;
+    player.trapClearTarget = null;
+    player.trapClearProgress = 0;
+    document.getElementById('look-knob').style.transform = 'translate(0px, 0px)';
+
+    ghosts = [];
+    for (let u = 0; u < cfg.uncleCount; u++) {
+        const g = createGhostEntity(u, false, false);
+        const uSpot = pickRandomSafeLocation(680 + u * 220);
+        g.x = uSpot.x;
+        g.floor = uSpot.floor;
+        g.targetFloor = uSpot.floor;
+        g.targetX = 400 + Math.random() * (BUILDING_WIDTH - 800);
+        ghosts.push(g);
+    }
+    ghost = ghosts[0];
+
+    items = [];
+    const usedPoints = [{ floor: 0, x: EXIT_X + 36 }];
+
+    if (!isNightmare) {
+        for (let i = 0; i < cfg.bags; i++) {
+            const pt = getRandomSpawnPoint(usedPoints, 130);
+            items.push({ type: 'BAG', floor: pt.floor, x: pt.x, collected: false });
+        }
+    } else {
+        const shuffledDrawers = [...DRAWERS].sort(() => Math.random() - 0.5);
+        const drawerBagCount = Math.min(24, Math.floor(shuffledDrawers.length * 0.55));
+        for (let i = 0; i < drawerBagCount; i++) {
+            shuffledDrawers[i].hasBag = true;
+        }
+        spawnNightmareBagBatch();
+
+        const pNews = getRandomSpawnPoint(usedPoints, 150, false);
+        items.push({ type: 'NEWSPAPER', floor: pNews.floor, x: pNews.x, collected: false });
+
+        const pDiary = getRandomSpawnPoint(usedPoints, 150, false);
+        items.push({ type: 'DIARY', floor: pDiary.floor, x: pDiary.x, collected: false });
+
+        const pAmulet = getRandomSpawnPoint(usedPoints, 150, false);
+        items.push({ type: 'AMULET', floor: pAmulet.floor, x: pAmulet.x, collected: false });
+
+        for (let h = 0; h < 4; h++) {
+            const ph = getRandomSpawnPoint(usedPoints, 180, false);
+            items.push({ type: 'HEART', floor: ph.floor, x: ph.x, collected: false });
+        }
+    }
+
+    const supplyMult = cfg.widthMult;
+    for (let m = 0; m < supplyMult; m++) {
+        [
+            { floor: 0, x: 1120 },
+            { floor: 1, x: 1220 },
+            { floor: 2, x: 420 },
+            { floor: 2, x: 1920 }
+        ].forEach(b => {
+            const pt = getRandomSpawnPoint(usedPoints, 95, isNightmare);
+            items.push({ type: 'BREAD', floor: pt.floor, x: pt.x, collected: false });
+        });
+
+        [
+            { floor: 0, x: 1420 },
+            { floor: 1, x: 860 },
+            { floor: 2, x: 1240 }
+        ].forEach(e => {
+            const pt = getRandomSpawnPoint(usedPoints, 95, isNightmare);
+            items.push({ type: 'ENERGY', floor: pt.floor, x: pt.x, collected: false });
+        });
+
+        [
+            { floor: 0, x: 1920 },
+            { floor: 1, x: 240 },
+            { floor: 2, x: 160 }
+        ].forEach(bat => {
+            const pt = getRandomSpawnPoint(usedPoints, 95, isNightmare);
+            items.push({ type: 'BATTERY', floor: pt.floor, x: pt.x, collected: false });
+        });
+    }
+
+    document.getElementById('timer-pill').style.display = isNightmare ? 'inline-block' : 'none';
+    document.getElementById('relic-pill').style.display = isNightmare ? 'inline-block' : 'none';
+    document.getElementById('axe-pill').style.display = 'none';
+    document.getElementById('btn-axe').style.display = 'none';
+
+    updateHUD();
+    startTime = performance.now();
+}
+
+function updateOrientationBadge() {
+    const badge = document.getElementById('orientation-badge');
+    if (!badge) return;
+    badge.textContent = window.innerHeight > window.innerWidth ? 'แนวตั้ง' : 'แนวนอน';
+}
+
+function resizeCanvas() {
+    const shell = document.getElementById('game-shell');
+    const rect = shell.getBoundingClientRect();
+    canvas.width = Math.max(320, Math.round(rect.width || window.innerWidth));
+    canvas.height = Math.max(240, Math.round(rect.height || window.innerHeight));
+    lightCanvas.width = canvas.width;
+    lightCanvas.height = canvas.height;
+    updateOrientationBadge();
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 80));
+resizeCanvas();
+
+function registerSoundEvent(x, floor, isJumpOrDoor = false) {
+    if (selectedDifficulty !== 'nightmare') return;
+    const nowSec = elapsedNightmareSec;
+    if (isJumpOrDoor) {
+        if (nowSec - lastNoiseEventTime <= 3.2) {
+            noiseComboMultiplier = Math.min(5.0, noiseComboMultiplier * 1.5);
+        } else {
+            noiseComboMultiplier = 1.0;
+        }
+        lastNoiseEventTime = nowSec;
+    }
+    soundHeatHistory.push({ x, floor, weight: noiseComboMultiplier, time: nowSec });
+    if (soundHeatHistory.length > 45) soundHeatHistory.shift();
+
+    const horizRooms = (2.5 * noiseComboMultiplier) * ROOM_SPAN;
+    const vertFloorLimit = 1;
+    for (const gObj of ghosts) {
+        if (gObj.dissolved || gObj.defeated || gObj.onStairs || gObj.radarForcedMarch) continue;
+        const floorDiff = Math.abs(gObj.floor - floor);
+        const distX = Math.abs(gObj.x - x);
+        if (floorDiff <= vertFloorLimit && distX <= horizRooms && gObj.state !== 'STUNNED') {
+            if (gObj.state !== 'CHASE') {
+                const jitterX = (Math.random() - 0.5) * 150;
+                gObj.targetX = Math.max(80, Math.min(BUILDING_WIDTH - 80, x + jitterX));
+                gObj.targetFloor = floor;
+                if (Math.random() < 0.28) {
+                    gObj.darkAmbushTimer = 3.2;
+                    gObj.darkAmbushX = gObj.targetX;
+                }
+            }
+        }
+    }
+}
+
+function triggerPlayerDash(direction) {
+    if (gameState !== 'PLAYING' || player.isHiding) return;
+    if (player.dashStacks <= 0 || player.dashAnimTimer > 0) return;
+    const dir = direction || player.facing || 1;
+    player.facing = dir;
+    player.dashStacks -= 1;
+    player.dashAnimTimer = 0.22;
+    player.dashInvulnTimer = 0.34;
+    sound.playKick(1);
+    registerSoundEvent(player.x, player.floor, false);
+
+    if (selectedDifficulty === 'nightmare' && nightmareState.sandevistanTimer > 0) {
+        for (const gObj of ghosts) {
+            if (gObj.dissolved || gObj.defeated || gObj.floor !== player.floor) continue;
+            if (Math.abs(gObj.x - player.x) < 130) {
+                const behindUncle = (gObj.facing === 1 && player.x < gObj.x) || (gObj.facing === -1 && player.x > gObj.x);
+                if (behindUncle) {
+                    nightmareState.sandevistanDoubleAttackReady = true;
+                    player.x = Math.max(60, Math.min(BUILDING_WIDTH - 60, gObj.x + gObj.facing * 42));
+                    if (nightmareState.axeCollected) {
+                        damageGhostInNightmare(gObj, 2);
+                        damageGhostInNightmare(gObj, 2);
+                    } else {
+                        gObj.state = 'STUNNED';
+                        gObj.stunTimer = 2.0;
+                    }
+                    showBanner('⚡ DOUBLE ATTACK! พุ่งหลบไปด้านหลังลุงในช่วง Slow-Mo โจมตี 2 ครั้งทันที!', 2.4);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+function triggerNightmareSandevistanIfNeeded() {
+    if (selectedDifficulty !== 'nightmare' || !nightmareState.hasAmulet) return false;
+    if (nightmareState.sandevistanCooldown > 0 || nightmareState.sandevistanTimer > 0) return false;
+    nightmareState.sandevistanTimer = 3.0;
+    nightmareState.sandevistanCooldown = 15.0;
+    document.getElementById('game-container').classList.add('sandevistan-active');
+    showBanner('📿 สร้อยพระสำแดงฤทธิ์ (Sandevistan Slow-Mo 3 วิ)! รอ 15 วิ', 2.4);
+    return true;
+}
+
+function getFloorGroundY(floorIdx) {
+    return (NUM_FLOORS - floorIdx) * FLOOR_HEIGHT;
+}
+
+function getTargetBagCount() {
+    if (selectedDifficulty === 'nightmare') return nightmareState.targetBags;
+    return DIFFICULTIES[selectedDifficulty].bags;
+}
+
+function moveHorizontal(entity, dx, dt, isGhost = false, ghostObj = null) {
+    let nextX = entity.x + dx * dt;
+    const margin = 45;
+    nextX = Math.max(margin, Math.min(BUILDING_WIDTH - margin, nextX));
+
+    for (let door of doors) {
+        if (door.floor !== entity.floor || door.isOpen) continue;
+        const distBefore = entity.x - door.x;
+        const distAfter = nextX - door.x;
+        const hitRadius = 18;
+
+        if ((distBefore <= -hitRadius && distAfter > -hitRadius) ||
+            (distBefore >= hitRadius && distAfter < hitRadius)) {
+            if (isGhost && ghostObj) {
+                ghostObj.doorBashTimer += dt;
+                if (ghostObj.doorBashTimer >= 0.85) {
+                    door.isOpen = true;
+                    ghostObj.doorBashTimer = 0;
+                    sound.playDoor();
+                    if (ghostObj.floor === player.floor && Math.abs(ghostObj.x - player.x) < 600) {
+                        screenShake = 6;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
+    if (!isGhost && player.z < 32) {
+        for (let crate of crates) {
+            if (crate.floor !== entity.floor) continue;
+            if (Math.abs(nextX - crate.x) < 30) {
+                crate.vx += Math.sign(dx) * 90 * dt;
+                return false;
+            }
+        }
+    }
+
+    if (isGhost && ghostObj) ghostObj.doorBashTimer = 0;
+    entity.x = nextX;
+    return true;
+}
+
+function canUncleSeePlayer(gObj, maxRange) {
+    if (gObj.floor !== player.floor || player.isHiding) return false;
+
+    const dx = player.x - gObj.x;
+    const dist = Math.abs(dx);
+    if (dist > maxRange) return false;
+
+    const inFront = (gObj.facing === 1 && dx >= -10) || (gObj.facing === -1 && dx <= 10);
+    if (!inFront) return false;
+
+    const minX = Math.min(gObj.x, player.x);
+    const maxX = Math.max(gObj.x, player.x);
+    for (let door of doors) {
+        if (door.floor === gObj.floor && !door.isOpen && door.x > minX && door.x < maxX) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function getFlashlightBeamLength(floor, startX, facing, maxLen) {
+    let limit = maxLen;
+    if (facing === 1) {
+        limit = Math.min(limit, BUILDING_WIDTH - 25 - startX);
+        for (let door of doors) {
+            if (door.floor === floor && !door.isOpen && door.x > startX) {
+                limit = Math.min(limit, door.x - startX);
+            }
+        }
+    } else {
+        limit = Math.min(limit, startX - 25);
+        for (let door of doors) {
+            if (door.floor === floor && !door.isOpen && door.x < startX) {
+                limit = Math.min(limit, startX - door.x);
+            }
+        }
+    }
+    return Math.max(20, limit);
+}
+
+function findNearbyInteractable() {
+    const reqBags = getTargetBagCount();
+
+    if (player.floor === 0 && Math.abs(player.x - EXIT_X) < 65) {
+        if (selectedDifficulty === 'nightmare' && nightmareState.min5Triggered && bagsCollected >= 40) {
+            return { type: 'EXIT_READY', label: 'เปิดประตูเหล็กหลบหนี!' };
+        }
+        if (bagsCollected >= reqBags) {
+            return { type: 'EXIT_READY', label: 'เปิดประตูเหล็กหลบหนี!' };
+        } else {
+            return { type: 'EXIT_LOCKED', label: `ประตูถูกล็อก (ขาดถุงเงินอีก ${reqBags - bagsCollected} ถุง)` };
+        }
+    }
+
+    if (selectedDifficulty === 'nightmare' && nightmareState.realUncleDefeated) {
+        const realG = ghosts[0];
+        if (realG && realG.defeated && realG.floor === player.floor && Math.abs(player.x - realG.x) < 70) {
+            return { type: 'DEFEATED_UNCLE', label: 'ตัดสินชะตาลุงผีอีสาน' };
+        }
+    }
+
+    if (selectedDifficulty === 'nightmare' && nightmareState.axeSpawned && !nightmareState.axeCollected) {
+        if (player.floor === nightmareState.axeFloor && Math.abs(player.x - nightmareState.axeX) < 55) {
+            return { type: 'PICKUP_AXE', label: 'หยิบขวานดับเพลิง' };
+        }
+    }
+
+    if (selectedDifficulty === 'nightmare') {
+        for (let drw of DRAWERS) {
+            if (drw.floor === player.floor && !drw.searched && Math.abs(player.x - drw.x) < 46) {
+                return { type: 'DRAWER', drawer: drw, label: 'ค้นลิ้นชักหาถุงเงิน' };
+            }
+        }
+    }
+
+    for (let door of doors) {
+        if (door.floor === player.floor && Math.abs(player.x - door.x) < 55) {
+            return {
+                type: 'DOOR',
+                door,
+                label: door.isOpen ? 'ปิดประตูไม้' : 'เปิดประตูไม้'
+            };
+        }
+    }
+
+    for (let locker of LOCKERS) {
+        if (locker.floor === player.floor && Math.abs(player.x - locker.x) < 48) {
+            return {
+                type: 'LOCKER',
+                locker,
+                label: player.isHiding ? 'ออกจากตู้ซ่อน' : 'ซ่อนตัวในตู้ล็อกเกอร์'
+            };
+        }
+    }
+
+    const stair = findNearbyStair(player.floor, player.x);
+    if (stair) {
+        const dirText = stair.fromFloor === player.floor ? 'ขึ้นบันได (▲)' : 'ลงบันได (▼)';
+        return { type: 'STAIR_HINT', label: `กด ${dirText}` };
+    }
+
+    return null;
+}
+
+function findNearbyStair(floor, x) {
+    for (let s of STAIRS) {
+        if ((s.fromFloor === floor || s.toFloor === floor) && Math.abs(x - s.x) < 52) {
+            return s;
+        }
+    }
+    return null;
+}
+
+function tryUseStairs(direction) {
+    if (stairCooldown > 0 || player.isHiding || player.z > 4) return;
+    for (let s of STAIRS) {
+        if (Math.abs(player.x - s.x) < 52) {
+            if (direction === 1 && s.fromFloor === player.floor) {
+                player.floor = s.toFloor;
+                stairCooldown = 0.35;
+                sound.playStairs();
+                updateHUD();
+                return;
+            }
+            if (direction === -1 && s.toFloor === player.floor) {
+                player.floor = s.fromFloor;
+                stairCooldown = 0.35;
+                sound.playStairs();
+                updateHUD();
+                return;
+            }
+        }
+    }
+}
+
+function triggerJump() {
+    if (gameState !== 'PLAYING' || player.isHiding) return;
+    if (player.z <= 0.1) {
+        player.vz = 430;
+    }
+}
+
+function triggerKick() {
+    if (gameState !== 'PLAYING' || player.isHiding || player.kickCooldown > 0) return;
+
+    const isNightmare = selectedDifficulty === 'nightmare';
+    const wantsSprint = touchState.sprint || keysDown['ShiftLeft'] || keysDown['ShiftRight'];
+    const isRunning = wantsSprint && (player.energyTimer > 0 || (!player.exhausted && player.stamina > 2));
+    const isJumping = player.z > 8;
+
+    let bonus = 0;
+    if (isRunning && isJumping) {
+        bonus = 3;
+    } else if (isRunning) {
+        bonus = 1;
+    }
+    const stunSecs = Math.min(8, 5 + bonus);
+
+    player.kickCooldown = isNightmare ? 10.0 : 15.0;
+    player.kickAnim = 0.28;
+    sound.playKick(bonus);
+
+    for (let crate of crates) {
+        if (crate.floor === player.floor) {
+            const dx = crate.x - player.x;
+            if (Math.abs(dx) < 68 && dx * player.facing >= -10) {
+                crate.vx = player.facing * (320 + bonus * 70);
+            }
+        }
+    }
+
+    for (let gObj of ghosts) {
+        if (gObj.dissolved || gObj.defeated) continue;
+        const dxUncle = gObj.x - player.x;
+        if (gObj.floor === player.floor && Math.abs(dxUncle) < 76 && dxUncle * player.facing >= -14) {
+            const kickedWhileUnseenInLight = schoolLightsOn && gObj.state !== 'CHASE' && !gObj.caneOnly;
+
+            gObj.state = 'STUNNED';
+            gObj.stunTimer = stunSecs;
+            gObj.onStairs = false;
+            gObj.radarForcedMarch = false;
+            gObj.x = Math.max(60, Math.min(BUILDING_WIDTH - 60, gObj.x + player.facing * (105 + bonus * 28)));
+
+            if (isNightmare && nightmareState.min6Triggered) {
+                damageGhostInNightmare(gObj, 1);
+            }
+
+            const profanity = ISAN_LINES.kickedProfanity[Math.floor(Math.random() * ISAN_LINES.kickedProfanity.length)];
+
+            if (kickedWhileUnseenInLight && !gObj.caneOnly) {
+                gObj.hasShotgun = true;
+                gObj.rageFromUnseenKick = true;
+                gObj.hasSpottedBefore = true;
+                sound.speakIsan(ISAN_LINES.rageShotgun, 1.0, true, gObj);
+                showBanner(`⚠️ ลุงหัวร้อนจัด! หายสตั้นแล้วจะควักลูกซองไล่ยิงจนกว่าจะโดน 1 นัด! (${stunSecs}วิ)`, 3.0);
+            } else {
+                sound.speakIsan(profanity, 1.0, true, gObj);
+                showBanner(`🦶 ถีบลุงกระเด็น! สตั้น ${stunSecs} วินาที${isNightmare && nightmareState.min6Triggered ? ' (ลดเลือด 1%)' : ''}`, 2.0);
+            }
+        }
+    }
+}
+
+function triggerAxeAttack() {
+    if (gameState !== 'PLAYING' || player.isHiding) return;
+    if (selectedDifficulty !== 'nightmare' || !nightmareState.axeCollected) return;
+    if (player.axeCooldown > 0) return;
+
+    player.axeAnim = 0.32;
+    let hitAny = false;
+    let didParry = false;
+
+    for (let gObj of ghosts) {
+        if (gObj.dissolved || gObj.defeated || gObj.floor !== player.floor) continue;
+        const dx = gObj.x - player.x;
+        if (Math.abs(dx) < 86 && dx * player.facing >= -16) {
+            hitAny = true;
+            const uncleAttacking = gObj.swingAnim > 0 || gObj.telegraphTimer > 0 ||
+                (gObj.attackCooldown > 0.85) || (gObj.shotCooldown > 1.15);
+
+            if (uncleAttacking) {
+                didParry = true;
+                sound.playAxeSwing(true);
+                screenShake = 11;
+                gObj.state = 'STUNNED';
+                gObj.stunTimer = 1.0;
+                damageGhostInNightmare(gObj, 2);
+                damageGhostInNightmare(gObj, 2);
+                showBanner('⚔️ PARRY! ฟันสวนพร้อมลุง ได้ Double Attack 2 ครั้งเน้นๆ (4%) ไม่ติดคูลดาวน์!', 2.4);
+            } else {
+                sound.playAxeSwing(false);
+                gObj.state = 'STUNNED';
+                gObj.stunTimer = 1.0;
+                damageGhostInNightmare(gObj, 2);
+                showBanner('🪓 ฟันขวาน! สร้างความเสียหาย 2% และสตั้น 1 วินาที', 1.8);
+            }
+        }
+    }
+
+    if (!hitAny) {
+        sound.playAxeSwing(false);
+    }
+
+    player.axeCooldown = didParry ? 0 : 5.0;
+    updateHUD();
+}
+
+function damageGhostInNightmare(gObj, dmgPercent) {
+    if (gObj.dissolved || gObj.defeated) return;
+    gObj.hp = Math.max(0, gObj.hp - dmgPercent);
+
+    if (gObj.hp <= 0) {
+        if (gObj.isFake) {
+            gObj.dissolved = true;
+            nightmareState.fakeUncleKilled = true;
+            showBanner('💨 ลุงตัวปลอมสลายหายไปแล้ว!', 2.6);
+            checkNightmareEnding3();
+        } else {
+            gObj.defeated = true;
+            nightmareState.realUncleDefeated = true;
+            openUncleChoiceModal();
+        }
+    }
+}
+
+function checkNightmareEnding3() {
+    if (nightmareState.axeCollected && nightmareState.realUncleDefeated && nightmareState.fakeUncleKilled) {
+        if (!nightmareState.hasAmulet && !(nightmareState.hasNewspaper && nightmareState.hasDiary && nightmareState.hasAmulet)) {
+            triggerNightmareEnding('ENDING_3');
+        }
+    }
+}
+
+function openUncleChoiceModal() {
+    gameState = 'PAUSED_MODAL';
+    const hasAll3 = nightmareState.hasNewspaper && nightmareState.hasDiary && nightmareState.hasAmulet;
+    const amuletBtn = document.getElementById('choice-amulet-btn');
+    amuletBtn.style.display = hasAll3 ? 'block' : 'none';
+    document.getElementById('uncle-choice-modal').style.display = 'flex';
+}
+
+function triggerInteract() {
+    if (gameState !== 'PLAYING') return;
+
+    if (player.isHiding) {
+        player.isHiding = false;
+        sound.playDoor();
+        return;
+    }
+
+    const action = findNearbyInteractable();
+    if (!action) return;
+
+    if (action.type === 'DOOR') {
+        action.door.isOpen = !action.door.isOpen;
+        sound.playDoor();
+    } else if (action.type === 'LOCKER') {
+        player.isHiding = true;
+        player.x = action.locker.x;
+        sound.playDoor();
+    } else if (action.type === 'DRAWER') {
+        action.drawer.searched = true;
+        if (action.drawer.hasBag) {
+            sound.playPickup();
+            onCollectMoneyBag();
+        } else {
+            sound.playClick();
+            showBanner('🗄️ ลิ้นชักว่างเปล่า...', 1.3);
+        }
+    } else if (action.type === 'PICKUP_AXE') {
+        nightmareState.axeCollected = true;
+        sound.playPickup();
+        document.getElementById('axe-pill').style.display = 'inline-block';
+        document.getElementById('btn-axe').style.display = 'flex';
+        showBanner('🪓 ได้รับขวานดับเพลิง! (กด J หรือปุ่มฟันขวาน — ดาเมจ 2% สตั้น 1 วิ รอ 5 วิ)', 3.2);
+    } else if (action.type === 'DEFEATED_UNCLE') {
+        openUncleChoiceModal();
+    } else if (action.type === 'EXIT_READY') {
+        sound.playPickup();
+        if (selectedDifficulty === 'nightmare') {
+            handleNightmareExitDoor();
+        } else {
+            winGame();
+        }
+    } else if (action.type === 'EXIT_LOCKED') {
+        sound.playClick();
+    }
+}
+
+function toggleFlashlight() {
+    if (gameState !== 'PLAYING') return;
+    if (player.battery > 0) {
+        player.flashlightOn = !player.flashlightOn;
+        sound.playClick();
+    }
+}
+
+function placeLaserTrapForGhost(gObj) {
+    const isNightmare = selectedDifficulty === 'nightmare';
+    const maxTraps = isNightmare ? 20 : 5;
+    if (laserTraps.length >= maxTraps) return;
+
+    let trapX = gObj.x;
+    let trapFloor = gObj.floor;
+    if (isNightmare && soundHeatHistory.length > 0 && Math.random() < 0.65) {
+        const pick = soundHeatHistory[Math.floor(Math.random() * soundHeatHistory.length)];
+        trapX = pick.x;
+        trapFloor = pick.floor;
+    } else if (isNightmare && Math.random() < 0.45) {
+        const candidates = [
+            ...STAIRS.map(s => ({ x: s.x, floor: s.fromFloor })),
+            ...doors.map(d => ({ x: d.x, floor: d.floor }))
+        ];
+        if (candidates.length > 0) {
+            const c = candidates[Math.floor(Math.random() * candidates.length)];
+            trapX = c.x;
+            trapFloor = c.floor;
+        }
+    }
+
+    if (isNightmare && trapFloor === NUM_FLOORS - 1) trapFloor = Math.max(0, NUM_FLOORS - 2);
+    const isExplosive = Math.random() < 0.40;
+    laserTraps.push({
+        x: Math.max(70, Math.min(BUILDING_WIDTH - 70, trapX)),
+        floor: trapFloor,
+        isExplosive,
+        triggered: false
+    });
+}
+
+function updateLaserTraps(dt) {
+    if (selectedDifficulty !== 'hard' && selectedDifficulty !== 'nightmare') return;
+    for (let i = laserTraps.length - 1; i >= 0; i--) {
+        const trap = laserTraps[i];
+        if (trap.triggered || trap.floor !== player.floor || player.isHiding) continue;
+        const distX = Math.abs(player.x - trap.x);
+        if (distX < 28 && player.z < 18 && player.dashInvulnTimer <= 0) {
+            trap.triggered = true;
+            for (const gObj of ghosts) {
+                if (!gObj.dissolved && !gObj.defeated && gObj.state !== 'STUNNED') {
+                    gObj.targetX = trap.x;
+                    gObj.targetFloor = trap.floor;
+                    if (gObj.state !== 'CHASE') gObj.state = 'PATROL';
+                }
+            }
+            if (trap.isExplosive) {
+                player.slowDebuffTimer = 5.0;
+                sound.playShotgun();
+                screenShake = 12;
+                applyDamageToPlayer(30, 'โดนกับดักเลเซอร์ระเบิดของลุง!');
+                showBanner('💥 โดนกับดักเลเซอร์ระเบิด! เสียเลือด 30% เดิน/วิ่งช้าลง 35% (5 วิ) และบอกตำแหน่งลุง!', 3.0);
+            } else {
+                sound.playClick();
+                showBanner('🔴 แตะเลเซอร์ตรวจจับ! แจ้งตำแหน่งให้ลุงเดินตรงมาหาแล้ว!', 2.4);
+            }
+            laserTraps.splice(i, 1);
+        }
+    }
+}
+
+function updateAllGhosts(dt, playerSprinting) {
+    updateLaserTraps(dt);
+    for (let gObj of ghosts) {
+        if (gObj.dissolved || gObj.defeated) continue;
+        updateSingleGhost(gObj, dt, playerSprinting);
+    }
+}
+
+function updateSingleGhost(gObj, dt, playerSprinting) {
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    const isNightmare = selectedDifficulty === 'nightmare';
+
+    if (gObj.speechTimer > 0) {
+        gObj.speechTimer -= dt;
+        if (gObj.speechTimer <= 0) gObj.speechText = '';
+    }
+    if (gObj.attackCooldown > 0) gObj.attackCooldown = Math.max(0, gObj.attackCooldown - dt);
+    if (gObj.swingAnim > 0) gObj.swingAnim = Math.max(0, gObj.swingAnim - dt);
+    if (gObj.shotCooldown > 0) gObj.shotCooldown = Math.max(0, gObj.shotCooldown - dt);
+    if (gObj.telegraphTimer > 0) gObj.telegraphTimer = Math.max(0, gObj.telegraphTimer - dt);
+    if (nightmareState.hideAmbushTimer > 0) {
+        nightmareState.hideAmbushTimer = Math.max(0, nightmareState.hideAmbushTimer - dt);
+        if (nightmareState.hideAmbushTimer <= 0) nightmareState.hideAmbushActive = false;
+    }
+
+    const horizRooms = Math.abs(gObj.x - player.x) / ROOM_SPAN;
+    const vertFloors = Math.abs(gObj.floor - player.floor);
+    const inSoundRange = horizRooms <= 2.15 && vertFloors <= 1.1;
+    const soundVolume = inSoundRange
+        ? Math.max(0.08, 1 - Math.max(horizRooms / 2.15, vertFloors / 1.15))
+        : 0;
+
+    if (gObj.id === 0) {
+        sound.playHeartbeat(soundVolume * 0.85);
+    }
+    if (inSoundRange && gObj.state !== 'STUNNED') {
+        sound.playUncleFootstep(soundVolume, gObj.onStairs);
+    }
+
+    if (gObj.state === 'STUNNED') {
+        gObj.stunTimer -= dt;
+        if (gObj.stunTimer <= 0) {
+            gObj.state = gObj.hasShotgun ? 'CHASE' : 'PATROL';
+            if (gObj.hasShotgun) {
+                gObj.targetX = player.x;
+                gObj.targetFloor = player.floor;
+            }
+        }
+        return;
+    }
+
+    if (gObj.trapPlaceTimer > 0) {
+        gObj.trapPlaceTimer -= dt;
+        if (gObj.trapPlaceTimer <= 0) {
+            placeLaserTrapForGhost(gObj);
+            gObj.trapPlaceCooldown = isNightmare ? 6.5 : 10.0;
+        }
+        return;
+    }
+
+    if (gObj.windupTimer > 0) {
+        gObj.windupTimer -= dt;
+        if (gObj.windupTimer <= 0) {
+            const actionType = gObj.windupAction;
+            gObj.windupAction = null;
+            if (!player.isHiding && player.invulnTimer <= 0 && player.dashInvulnTimer <= 0 && gObj.floor === player.floor) {
+                if (actionType === 'SHOTGUN') {
+                    gObj.shotCooldown = 1.45;
+                    gObj.swingAnim = 0.25;
+                    gObj.telegraphTimer = 0.28;
+                    sound.playShotgun();
+                    screenShake = 13;
+                    damageFlash = 0.75;
+                    muzzleFlashes.push({
+                        x: gObj.x + gObj.facing * 32,
+                        y: getFloorGroundY(gObj.floor) - 52,
+                        dir: gObj.facing,
+                        life: 0.14
+                    });
+                    applyDamageToPlayer(34, 'โดนลุงผีอีสานยิงลูกซองเข้าเต็มๆ!');
+                    if (gObj.rageFromUnseenKick && !(isNightmare && nightmareState.min3Triggered)) {
+                        gObj.hasShotgun = false;
+                        gObj.rageFromUnseenKick = false;
+                        showBanner('ลุงยิงโดนคุณ 1 นัดแล้ว — ลุงเก็บลูกซองกลับไปถือไม้ค้ำยันเหมือนเดิม', 2.8);
+                    }
+                } else if (actionType === 'CANE') {
+                    gObj.attackCooldown = 1.15;
+                    gObj.swingAnim = 0.26;
+                    gObj.telegraphTimer = 0.28;
+                    sound.playDamage();
+                    screenShake = 9;
+                    damageFlash = 0.6;
+                    applyDamageToPlayer(20, 'โดนไม้ค้ำยันของลุงผีอีสานฟาดจนล้ม!');
+                }
+            }
+        }
+        return;
+    }
+
+    if (isNightmare && player.isHiding && gObj.floor === player.floor && Math.abs(gObj.x - player.x) < 160 && !nightmareState.hideAmbushActive) {
+        nightmareState.hideAmbushActive = true;
+        nightmareState.hideAmbushTimer = 10.0;
+        nightmareState.hideAmbushX = player.x + (player.facing * 45);
+        nightmareState.hideAmbushFloor = player.floor;
+        gObj.targetX = Math.max(80, Math.min(BUILDING_WIDTH - 80, player.x + (player.x > 500 ? -240 : 240)));
+        sound.speakIsan('บ่มีไผดอกมั้ง... บ่นไปเรื่อยก่อนเด้อ', 0.9, true, gObj);
+    }
+
+    if (isNightmare && !player.isHiding && nightmareState.hideAmbushActive && nightmareState.hideAmbushTimer > 0 && gObj.floor === nightmareState.hideAmbushFloor) {
+        nightmareState.hideAmbushActive = false;
+        gObj.state = 'CHASE';
+        gObj.targetX = player.x;
+        gObj.targetFloor = player.floor;
+        showBanner('⚡ ลุงดักรออยู่หน้าตู้! พุ่งไล่ด้วยความเร็ว 1.5 เท่า เป็นเวลา 3 วินาที!', 2.2);
+    }
+
+    const forcedMarchActive = isNightmare && gObj.radarForcedMarch && !gObj.onStairs;
+    const sharpVision = !schoolLightsOn || gObj.hasShotgun;
+    const sightRange = sharpVision ? 480 : 270;
+    let seesPlayer = forcedMarchActive ? false : canUncleSeePlayer(gObj, sightRange);
+
+    if (seesPlayer && !sharpVision && !playerSprinting && gObj.state !== 'CHASE') {
+        if (Math.random() < 0.70) {
+            seesPlayer = false;
+        }
+    }
+
+    if (seesPlayer) {
+        const justSpotted = gObj.state !== 'CHASE';
+        gObj.state = 'CHASE';
+        gObj.darkAmbushTimer = 0;
+        gObj.targetX = player.x;
+        gObj.targetFloor = player.floor;
+        if (gObj.floor === player.floor) {
+            gObj.facing = player.x >= gObj.x ? 1 : -1;
+        }
+
+        if (!gObj.hasSpottedBefore) {
+            gObj.hasSpottedBefore = true;
+            sound.speakIsan(ISAN_LINES.firstSpot, Math.max(0.4, soundVolume), true, gObj);
+        } else if (justSpotted) {
+            const line = ISAN_LINES.reSpot[Math.floor(Math.random() * ISAN_LINES.reSpot.length)];
+            sound.speakIsan(line, Math.max(0.4, soundVolume), true, gObj);
+        } else if (playerSprinting) {
+            sound.speakIsan(ISAN_LINES.playerSprintAway, Math.max(0.4, soundVolume), false, gObj);
+        }
+    } else if (gObj.state === 'CHASE' && !forcedMarchActive) {
+        gObj.state = 'PATROL';
+        sound.speakIsan(ISAN_LINES.escaped, Math.max(0.35, soundVolume), true, gObj);
+        pickNewGhostPatrol(gObj);
+    }
+
+    if (gObj.state === 'PATROL') {
+        gObj.idleSpeechTimer -= dt;
+        if (gObj.idleSpeechTimer <= 0) {
+            gObj.idleSpeechTimer = 5.5 + Math.random() * 4.5;
+            if (inSoundRange) {
+                const phrase = ISAN_LINES.idleRandom[Math.floor(Math.random() * ISAN_LINES.idleRandom.length)];
+                sound.speakIsan(phrase, soundVolume, false, gObj);
+            }
+        }
+
+        if ((selectedDifficulty === 'hard' || isNightmare) && !gObj.onStairs && !forcedMarchActive) {
+            gObj.trapPlaceCooldown -= dt;
+            const maxTraps = isNightmare ? 20 : 5;
+            if (gObj.trapPlaceCooldown <= 0 && laserTraps.length < maxTraps) {
+                gObj.trapPlaceTimer = isNightmare ? 2.0 : 5.0;
+                return;
+            }
+        }
+    }
+
+    if (gObj.onStairs) {
+        const goingDown = gObj.stairToFloor < gObj.stairFromFloor;
+        const stairDuration = goingDown ? 1.65 : 1.15;
+        gObj.stairProgress += dt / stairDuration;
+        if (gObj.stairProgress >= 1) {
+            gObj.floor = gObj.stairToFloor;
+            gObj.onStairs = false;
+            gObj.stairProgress = 0;
+        }
+        return;
+    }
+
+    if (gObj.darkAmbushTimer > 0 && !forcedMarchActive) {
+        gObj.darkAmbushTimer -= dt;
+        if (!schoolLightsOn && Math.abs(gObj.x - gObj.darkAmbushX) < 35) {
+            return;
+        }
+    }
+
+    let speed = gObj.state === 'CHASE' ? cfg.chaseSpeed : cfg.walkSpeed;
+    if (isNightmare && gObj.state === 'CHASE') {
+        speed = Math.max(speed, player.speed * 1.28);
+        if (nightmareState.hideAmbushTimer > 0) {
+            speed *= 1.5;
+        }
+    }
+
+    if (gObj.floor !== gObj.targetFloor) {
+        const goingUp = gObj.targetFloor > gObj.floor;
+        let bestStair = null;
+        let bestDist = Infinity;
+
+        for (let s of STAIRS) {
+            const valid = goingUp ? (s.fromFloor === gObj.floor) : (s.toFloor === gObj.floor);
+            if (valid) {
+                const d = Math.abs(gObj.x - s.x);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestStair = s;
+                }
+            }
+        }
+
+        if (bestStair) {
+            if (Math.abs(gObj.x - bestStair.x) < 18) {
+                gObj.onStairs = true;
+                gObj.stairProgress = 0;
+                gObj.stairFromFloor = gObj.floor;
+                gObj.stairToFloor = goingUp ? bestStair.toFloor : bestStair.fromFloor;
+            } else {
+                const dir = bestStair.x > gObj.x ? 1 : -1;
+                gObj.facing = dir;
+                moveHorizontal(gObj, dir * speed, dt, true, gObj);
+            }
+        }
+    } else {
+        const dx = gObj.targetX - gObj.x;
+        if (Math.abs(dx) < 22) {
+            if (forcedMarchActive) {
+                gObj.radarForcedMarch = false;
+                gObj.state = 'PATROL';
+                pickNewGhostPatrol(gObj);
+            } else if (gObj.state === 'PATROL') {
+                pickNewGhostPatrol(gObj);
+            }
+        } else {
+            const dir = dx > 0 ? 1 : -1;
+            gObj.facing = dir;
+            moveHorizontal(gObj, dir * speed, dt, true, gObj);
+        }
+    }
+
+    if (gObj.floor === player.floor && !player.isHiding && player.invulnTimer <= 0 && player.dashInvulnTimer <= 0) {
+        const distX = Math.abs(gObj.x - player.x);
+
+        if (gObj.hasShotgun && !gObj.caneOnly) {
+            if (distX < 250 && gObj.shotCooldown <= 0 && gObj.windupTimer <= 0) {
+                gObj.facing = player.x >= gObj.x ? 1 : -1;
+                if (triggerNightmareSandevistanIfNeeded()) return;
+                gObj.windupAction = 'SHOTGUN';
+                gObj.windupTimer = isNightmare ? 0.3 : 0.5;
+            }
+        } else {
+            if (distX < 46 && gObj.attackCooldown <= 0 && gObj.windupTimer <= 0) {
+                gObj.facing = player.x >= gObj.x ? 1 : -1;
+                if (triggerNightmareSandevistanIfNeeded()) return;
+                gObj.windupAction = 'CANE';
+                gObj.windupTimer = isNightmare ? 0.2 : 0.3;
+            }
+        }
+    }
+}
+
+function applyDamageToPlayer(amount, fatalReason) {
+    player.hp = Math.max(0, player.hp - amount);
+    player.invulnTimer = 0.95;
+    updateHUD();
+
+    if (player.hp <= 0) {
+        player.lives -= 1;
+        updateHUD();
+        if (player.lives > 0) {
+            respawnPlayerRandomSpot();
+        } else {
+            gameOver(fatalReason);
+        }
+    }
+}
+
+function pickNewGhostPatrol(gObj) {
+    const maxFloor = selectedDifficulty === 'nightmare' ? NUM_FLOORS - 1 : NUM_FLOORS;
+    gObj.targetFloor = Math.floor(Math.random() * maxFloor);
+    gObj.targetX = 140 + Math.random() * (BUILDING_WIDTH - 280);
+}
+
+function updateNightmareTimeline(dt) {
+    if (selectedDifficulty !== 'nightmare') return;
+
+    elapsedNightmareSec += dt;
+
+    if (elapsedNightmareSec >= 195 && bagsCollected < 40 && nightmareState.targetBags < 80) {
+        nightmareState.targetBags = 80;
+        showBanner('⚠️ ครบ 3 นาที 15 วิแล้วยังเก็บไม่ครบ 40 ถุง! โดนลงโทษต้องเก็บเพิ่มเป็น 80 ถุง!', 3.6);
+    }
+
+    nightmareState.radarTimer -= dt;
+    if (nightmareState.radarTimer <= 0) {
+        nightmareState.radarTimer = 30.0;
+        nightmareState.redGlowTimer = 2.5;
+        nightmareState.redGlowX = player.x;
+        nightmareState.redGlowFloor = player.floor;
+        nightmareState.redGlowZ = player.z;
+        nightmareState.radarTargetX = player.x;
+        nightmareState.radarTargetFloor = player.floor;
+        for (const gObj of ghosts) {
+            if (gObj.dissolved || gObj.defeated || gObj.state === 'STUNNED') continue;
+            gObj.onStairs = false;
+            gObj.state = 'PATROL';
+            gObj.radarForcedMarch = true;
+            gObj.targetX = nightmareState.radarTargetX;
+            gObj.targetFloor = nightmareState.radarTargetFloor;
+        }
+        showBanner('🔴 ครบ 30 วิ! จุดยืนปัจจุบันเรืองแสงสีแดงและลุงกำลังเดินตรงไปที่จุดนั้น!', 2.6);
+    }
+    if (nightmareState.redGlowTimer > 0) {
+        nightmareState.redGlowTimer = Math.max(0, nightmareState.redGlowTimer - dt);
+    }
+    if (nightmareState.radarInvestigatePending) {
+        nightmareState.radarInvestigateDelay -= dt;
+        if (nightmareState.radarInvestigateDelay <= 0) {
+            nightmareState.radarInvestigatePending = false;
+            for (const gObj of ghosts) {
+                if (gObj.dissolved || gObj.defeated || gObj.state === 'STUNNED') continue;
+                gObj.targetX = nightmareState.radarTargetX;
+                gObj.targetFloor = nightmareState.radarTargetFloor;
+                if (gObj.state !== 'CHASE') gObj.state = 'PATROL';
+            }
+        }
+    }
+
+    if (nightmareState.bagRespawnTimer > 0) {
+        nightmareState.bagRespawnTimer -= dt;
+        if (nightmareState.bagRespawnTimer <= 0) {
+            spawnNightmareBagBatch();
+            showBanner('💰 ถุงเงินชุดใหม่ 10 ถุงกระจายทั่วทุกชั้นแล้ว!', 2.2);
+        }
+    }
+
+    if (!nightmareState.min3Triggered && elapsedNightmareSec >= 120) {
+        nightmareState.min3Triggered = true;
+        ghosts[0].hasShotgun = true;
+        ghosts[0].rageFromUnseenKick = false;
+        sound.speakIsan('ครบ 2 นาทีแล้ว! มึงเจอลูกซองกูแน่!', 1.0, true, ghosts[0]);
+        showBanner('🔫 ครบ 2 นาทีแล้ว! ลุงเปลี่ยนมาถือปืนลูกซอง!', 3.2);
+    }
+
+    if (!nightmareState.min4Triggered && elapsedNightmareSec >= 180) {
+        nightmareState.min4Triggered = true;
+        if (ghosts.length < 2) {
+            const fakeUncle = createGhostEntity(1, true, true);
+            const uSpot = pickRandomSafeLocation(520);
+            fakeUncle.x = uSpot.x;
+            fakeUncle.floor = uSpot.floor;
+            fakeUncle.targetFloor = uSpot.floor;
+            fakeUncle.targetX = player.x;
+            ghosts.push(fakeUncle);
+            showBanner('🦯 ครบ 3 นาทีแล้ว! ลุงคนที่ 2 (ตัวปลอม) ปรากฏตัว!', 3.2);
+        }
+    }
+
+    if (!nightmareState.min5Triggered && elapsedNightmareSec >= 240) {
+        nightmareState.min5Triggered = true;
+        schoolLightsOn = false;
+        lightToggleTimer = 60.0;
+        showBanner('🌑 ครบ 4 นาที! ไฟโรงเรียนดับยาวถึงนาทีที่ 5!', 3.5);
+    }
+
+    if (!nightmareState.min6Triggered && elapsedNightmareSec >= 300) {
+        nightmareState.min6Triggered = true;
+        nightmareState.axeSpawned = true;
+        nightmareState.axeFloor = NUM_FLOORS - 1;
+        nightmareState.axeX = Math.round(260 + Math.random() * (BUILDING_WIDTH - 520));
+        schoolLightsOn = true;
+
+        if (ghosts.length < 2) {
+            const fakeUncle = createGhostEntity(1, true, true);
+            const uSpot = pickRandomSafeLocation(480);
+            fakeUncle.x = uSpot.x;
+            fakeUncle.floor = uSpot.floor;
+            ghosts.push(fakeUncle);
+        }
+        ghosts[0].hasShotgun = true;
+        ghosts[0].hp = 100;
+        ghosts[0].maxHp = 100;
+        ghosts[1].isFake = true;
+        ghosts[1].caneOnly = true;
+        ghosts[1].hasShotgun = false;
+        ghosts[1].hp = 10;
+        ghosts[1].maxHp = 10;
+
+        if (!nightmareState.roofAxeNotified) {
+            nightmareState.roofAxeNotified = true;
+            showBanner('🪓 นาทีที่ 5! ไฟเปิดแล้วและขวานดรอปอยู่บนชั้นดาดฟ้า ออกตามหาบนชั้นดาดฟ้า!', 4.2);
+        }
+    }
+}
+
+function onCollectMoneyBag() {
+    bagsCollected++;
+    if (selectedDifficulty === 'nightmare') {
+        nightmareState.bagCollectedInBatch++;
+        if (nightmareState.bagCollectedInBatch >= 5 && nightmareState.bagRespawnTimer < 0) {
+            nightmareState.bagRespawnTimer = 10.0;
+        }
+    }
+    const reqBags = getTargetBagCount();
+    showBanner(`💰 เก็บถุงเงินแล้ว ${bagsCollected} / ${reqBags}`, 1.8);
+
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    if (selectedDifficulty !== 'nightmare' && bagsCollected === cfg.bags && cfg.finalBagShotgun) {
+        for (let gObj of ghosts) {
+            gObj.hasShotgun = true;
+            gObj.hasSpottedBefore = true;
+            gObj.state = 'CHASE';
+        }
+        sound.speakIsan('เก็บถุงสุดท้ายแล้วติ๊! เดี๋ยวเจอลูกซองกู!', 1.0, true, ghosts[0]);
+        showBanner('🔫 เก็บถุงสุดท้ายแล้ว! ลุงควักลูกซองออกล่า (3 นัดตาย)!', 3.0);
+    } else if (bagsCollected >= reqBags) {
+        showBanner('✨ เก็บครบแล้ว! ตามเส้นแสงสีขาวกลับไปประตูทางออกชั้น 1!', 3.2);
+    }
+}
+
+function handleNightmareExitDoor() {
+    if (bagsCollected >= 40 && elapsedNightmareSec <= 135) {
+        triggerNightmareEnding('MASTER_STEALING_RUNNER');
+        return;
+    }
+    if (nightmareState.min5Triggered && bagsCollected >= 80) {
+        triggerNightmareEnding('ENDING_2');
+        return;
+    }
+    if (nightmareState.min5Triggered && bagsCollected >= 40 && bagsCollected < 80) {
+        triggerNightmareEnding('ENDING_1_1');
+        return;
+    }
+    triggerNightmareEnding('ENDING_1');
+}
+
+function triggerNightmareEnding(endingKey) {
+    recordUnlockedEnding(endingKey);
+    if (endingKey === 'MASTER_STEALING_RUNNER') {
+        gameState = 'WIN';
+        document.getElementById('uncle-choice-modal').style.display = 'none';
+        document.getElementById('doc-modal').style.display = 'none';
+        document.getElementById('cutscene-screen').style.display = 'none';
+        document.getElementById('win-title').textContent = ENDING_CATALOG.MASTER_STEALING_RUNNER.title;
+        document.getElementById('win-stats').textContent = ENDING_CATALOG.MASTER_STEALING_RUNNER.summary;
+        document.getElementById('win-screen').style.display = 'flex';
+        return;
+    }
+    gameState = 'CUTSCENE';
+    nightmareState.cutsceneType = endingKey;
+    nightmareState.cutsceneAnimTimer = 0;
+
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    document.getElementById('doc-modal').style.display = 'none';
+
+    const csScreen = document.getElementById('cutscene-screen');
+    const csTitle = document.getElementById('cutscene-title');
+    const csCaption = document.getElementById('cutscene-caption');
+    const csSkipBtn = document.getElementById('cutscene-skip-btn');
+
+    csScreen.style.display = 'flex';
+    csSkipBtn.style.display = 'none';
+
+    if (endingKey === 'ENDING_1') {
+        csScreen.style.display = 'none';
+        document.getElementById('win-title').textContent = 'Ending 1 : "ชนะ?"';
+        document.getElementById('win-stats').textContent = 'คุณเก็บถุงเงินตามเวลาทันและเดินออกจากโรงเรียนร้างได้สำเร็จ... แต่ทำไมความรู้สึกถึงยังค้างคาใจอยู่?';
+        document.getElementById('win-screen').style.display = 'flex';
+        gameState = 'WIN';
+        return;
+    }
+
+    if (endingKey === 'ENDING_1_1') {
+        csTitle.textContent = 'Ending 1.1 : "ไม่พอ"';
+        csCaption.textContent = 'คุณรีบวิ่งออกจากประตูพร้อมถุงเงินเพียง 40 ถุง... แต่เงาผีลุงดักรออยู่หน้าประตูและสังหารคุณทันที!';
+        sound.playDamage();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('gameover-title').textContent = 'Ending 1.1 : "ไม่พอ"';
+            document.getElementById('gameover-reason').textContent = 'เงินที่หยิบมาไม่พอต่อความโลภ... คุณโดนผีดักฆ่าตายที่หน้าทางออก';
+            document.getElementById('gameover-screen').style.display = 'flex';
+            gameState = 'GAMEOVER';
+        }, 3600);
+        return;
+    }
+
+    if (endingKey === 'ENDING_2') {
+        csTitle.textContent = 'Ending 2 : "ความโลภ"';
+        csCaption.textContent = 'ผีดักทางหน้าประตูเหมือนเดิม — แต่คุณเหวี่ยงถุงเงินทั้ง 80 ถุงทับคอผีจนตาย พร้อมตะโกนลั่นว่า:\n"เงินกูเยอะจนทับ คอพ่อมึงตาย ได้เลย🗣️🔥"';
+        sound.playPickup();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('win-title').textContent = 'Ending 2 : "ความโลภ"';
+            document.getElementById('win-stats').textContent = '"เงินกูเยอะจนทับ คอพ่อมึงตาย ได้เลย🗣️🔥" — คุณใช้ถุงเงิน 80 ถุงทับคอผีตายแล้วเดินจากไปอย่างผู้มั่งคั่ง!';
+            document.getElementById('win-screen').style.display = 'flex';
+            gameState = 'WIN';
+        }, 4400);
+        return;
+    }
+
+    if (endingKey === 'ENDING_3') {
+        csTitle.textContent = 'Ending 3 : "ผู้ชนะ"';
+        csCaption.textContent = 'หน้าจอมืดลงสักพัก... ก่อนจะเผยภาพคุณนั่งจิบไวน์อย่างสบายใจในตึกหรู... ทว่าข้างหลังกลับมีเงาผีลุงโผล่มายืนจ้องอยู่!';
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('win-title').textContent = 'Ending 3 : "ผู้ชนะ"';
+            document.getElementById('win-stats').textContent = 'คุณโค่นผีลุงทั้งสองด้วยขวานและเสวยสุขบนตึกหรู... โดยไม่รู้ว่าวิญญาณลุงยังตามติดอยู่ข้างหลัง';
+            document.getElementById('win-screen').style.display = 'flex';
+            gameState = 'WIN';
+        }, 4800);
+        return;
+    }
+
+    if (endingKey === 'BAD_ENDING_MISTAKE') {
+        csTitle.textContent = 'Bad Ending : "ผิดพลาด"';
+        csCaption.textContent = 'คุณกดฆ่าลุงตัวจริงโดยลืมกำจัดตัวปลอม! ตัวปลอมวิ่งคว้าปืนยิงทั้งคุณและลุงตัวจริงจนตาย... ก่อนจะแปลงร่างสวมรอยเป็นตัวคุณ!';
+        sound.playShotgun();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('gameover-title').textContent = 'Bad Ending : "ผิดพลาด"';
+            document.getElementById('gameover-reason').textContent = 'ลุงตัวปลอมยิงคุณและตัวจริงตาย ก่อนแปลงร่างเป็นคุณออกไปใช้ชีวิตแทน...';
+            document.getElementById('gameover-screen').style.display = 'flex';
+            gameState = 'GAMEOVER';
+        }, 4500);
+        return;
+    }
+
+    if (endingKey === 'TRUE_ENDING') {
+        csTitle.textContent = 'TRUE ENDING';
+        csCaption.textContent = 'แสงสีขาวสว่างวาบ ลุงพลกลับคืนร่างมนุษย์: "ลุงคงอยู่ได้ไม่นานแล้ว ครึ่งที่เป็นคนอ่อนแอมาก... เอาของในนี้ไปให้หมดเลย ลุงไม่เสียดาย"\nบนตึกหรูยามค่ำคืน วิญญาณสีทองของลุงพลปรากฏขึ้นข้างหลังอย่างสงบสุข';
+        sound.playPickup();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('win-title').textContent = 'TRUE ENDING : ปลดปล่อยวิญญาณลุงพล';
+            document.getElementById('win-stats').textContent = 'คุณช่วยปลดปล่อยลุงพลด้วยสร้อยพระ และได้รับมรดกทั้งหมดอย่างสงบสุข';
+            document.getElementById('win-screen').style.display = 'flex';
+            gameState = 'WIN';
+        }, 5600);
+        return;
+    }
+
+    if (endingKey === 'TRUE_ENDING_MONEY') {
+        csTitle.textContent = 'TRUE ENDING : MONEY EDITION';
+        csCaption.textContent = 'ด้วยเงินมหาศาลทั้ง 80 ถุง คุณพาลุงพลไปรักษาจนหายขาดเป็นปกติ! ทั้งคู่ใช้ชีวิตอย่างมั่งคั่งในตึกที่หรูหรายิ่งกว่าเดิมโดยไม่มีคำสาปผีอีกต่อไป';
+        sound.playPickup();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('win-title').textContent = 'TRUE ENDING : MONEY EDITION';
+            document.getElementById('win-stats').textContent = 'คุณใช้เงิน 80 ถุงรักษาลุงพลจนหายขาด และใช้ชีวิตในตึกสุดหรูอย่างสมบูรณ์แบบ!';
+            document.getElementById('win-screen').style.display = 'flex';
+            gameState = 'WIN';
+        }, 5600);
+        return;
+    }
+
+    if (endingKey === 'ENDING_4') {
+        csTitle.textContent = 'Ending 4 : "ผิดพลาดมหันต์"';
+        csCaption.textContent = 'คุณสวมสร้อยพระให้ลุงพลจนกลับเป็นคนสำเร็จ... แต่ลืมฆ่าตัวปลอม! ตัวปลอมพุ่งเข้ามาสังหารทุกคนจนหมด แล้วแปลงร่างสวมรอยเป็นคุณ!';
+        sound.playShotgun();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('gameover-title').textContent = 'Ending 4 : "ผิดพลาดมหันต์"';
+            document.getElementById('gameover-reason').textContent = 'ลุงตัวปลอมสังหารทั้งคุณและลุงพลที่เพิ่งกลับเป็นคน ก่อนแปลงร่างเป็นคุณ...';
+            document.getElementById('gameover-screen').style.display = 'flex';
+            gameState = 'GAMEOVER';
+        }, 4800);
+        return;
+    }
+
+    if (endingKey === 'ENDING_5') {
+        csTitle.textContent = 'Ending 5 : "เลวเกินไป"';
+        csCaption.textContent = 'ตัวปลอมยิงไม่เข้า คุณบีบคอตัวปลอมและฆ่าทิ้งทั้งคู่! ทว่าพอเดินพ้นประตู สร้อยพระที่สวมกลับเรืองแสงแผดเผาร่างคุณจนเสียโฉมไปทั้งตัว!';
+        sound.playDamage();
+        nightmareState.cutsceneTimerId = setTimeout(() => {
+            csScreen.style.display = 'none';
+            document.getElementById('gameover-title').textContent = 'Ending 5 : "เลวเกินไป"';
+            document.getElementById('gameover-reason').textContent = 'พุทธคุณของสร้อยพระแผดเผาร่างคุณจนเสียโฉมไปหมด โทษฐานสังหารลุงอย่างโหดเหี้ยม';
+            document.getElementById('gameover-screen').style.display = 'flex';
+            gameState = 'GAMEOVER';
+        }, 5000);
+        return;
+    }
+}
+
+function renderCutsceneCanvas(dt) {
+    if (gameState !== 'CUTSCENE') return;
+    nightmareState.cutsceneAnimTimer += dt;
+    const t = nightmareState.cutsceneAnimTimer;
+    const c = document.getElementById('cutscene-canvas');
+    const cctx = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+
+    cctx.fillStyle = '#070a12';
+    cctx.fillRect(0, 0, w, h);
+
+    const type = nightmareState.cutsceneType;
+
+    if (type === 'ENDING_3' || type === 'TRUE_ENDING' || type === 'TRUE_ENDING_MONEY') {
+        const isMoney = type === 'TRUE_ENDING_MONEY';
+        const skyGrad = cctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, isMoney ? '#1e1b4b' : '#0f172a');
+        skyGrad.addColorStop(1, isMoney ? '#312e81' : '#1e293b');
+        cctx.fillStyle = skyGrad;
+        cctx.fillRect(30, 20, w - 60, h - 70);
+
+        for (let bx = 50; bx < w - 80; bx += 65) {
+            const bh = 80 + ((bx * 17) % 110);
+            cctx.fillStyle = '#090d16';
+            cctx.fillRect(bx, h - 50 - bh, 48, bh);
+            cctx.fillStyle = isMoney ? '#fde047' : '#38bdf8';
+            for (let wy = h - 42 - bh; wy < h - 60; wy += 16) {
+                cctx.fillRect(bx + 10, wy, 8, 8);
+                cctx.fillRect(bx + 28, wy, 8, 8);
+            }
+        }
+
+        cctx.fillStyle = isMoney ? '#78350f' : '#1e293b';
+        cctx.fillRect(0, h - 50, w, 50);
+        cctx.fillStyle = isMoney ? '#facc15' : '#cbd5e1';
+        cctx.fillRect(220, h - 98, 120, 8);
+        cctx.fillRect(275, h - 90, 10, 40);
+
+        cctx.fillStyle = '#111827';
+        cctx.fillRect(185, h - 125, 26, 55);
+        cctx.beginPath();
+        cctx.arc(198, h - 138, 12, 0, Math.PI * 2);
+        cctx.fill();
+        cctx.fillStyle = '#dc2626';
+        cctx.beginPath();
+        cctx.arc(228, h - 115, 7, 0, Math.PI);
+        cctx.fill();
+
+        if (isMoney) {
+            cctx.fillStyle = '#38bdf8';
+            cctx.fillRect(390, h - 135, 28, 65);
+            cctx.fillStyle = '#fed7aa';
+            cctx.beginPath();
+            cctx.arc(404, h - 150, 13, 0, Math.PI * 2);
+            cctx.fill();
+            cctx.fillStyle = '#fef08a';
+            cctx.font = 'bold 15px Chakra Petch';
+            cctx.textAlign = 'center';
+            cctx.fillText('ใช้เงินรักษาลุงพลจนหายเป็นปกติแล้ว!', w / 2, 46);
+        } else if (t > 1.3) {
+            const isGold = type === 'TRUE_ENDING';
+            cctx.save();
+            cctx.translate(135, h - 55);
+            cctx.fillStyle = isGold ? '#facc15' : '#94a3b8';
+            cctx.shadowColor = isGold ? '#fef08a' : '#ef4444';
+            cctx.shadowBlur = 22;
+            cctx.beginPath();
+            cctx.ellipse(0, -48, 16, 24, 0.35, 0, Math.PI * 2);
+            cctx.fill();
+            cctx.beginPath();
+            cctx.arc(12, -72, 11, 0, Math.PI * 2);
+            cctx.fill();
+            cctx.restore();
+        }
+    } else if (type === 'BAD_ENDING_MISTAKE' || type === 'ENDING_4') {
+        const morph = Math.min(1, t / 2.8);
+        cctx.fillStyle = '#1e293b';
+        cctx.fillRect(0, h - 50, w, 50);
+
+        cctx.save();
+        cctx.translate(w / 2, h - 50);
+        cctx.fillStyle = morph > 0.5 ? '#111827' : '#94a3b8';
+        cctx.fillRect(-14, -75, 28, 45);
+        cctx.beginPath();
+        cctx.arc(0, -90, 13, 0, Math.PI * 2);
+        cctx.fill();
+        if (morph > 0.5) {
+            cctx.fillStyle = '#dc2626';
+            cctx.fillRect(-14, -46, 28, 6);
+            cctx.fillStyle = '#fde68a';
+            cctx.fillRect(-4, -93, 10, 4);
+        }
+        cctx.restore();
+    } else if (type === 'ENDING_5') {
+        cctx.fillStyle = '#1e293b';
+        cctx.fillRect(0, h - 50, w, 50);
+
+        const glowR = 35 + Math.sin(t * 12) * 14;
+        const grad = cctx.createRadialGradient(w / 2, h - 105, 5, w / 2, h - 105, glowR * 2.2);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        grad.addColorStop(0.5, 'rgba(249, 115, 22, 0.55)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        cctx.fillStyle = grad;
+        cctx.beginPath();
+        cctx.arc(w / 2, h - 105, glowR * 2.2, 0, Math.PI * 2);
+        cctx.fill();
+
+        cctx.fillStyle = '#111827';
+        cctx.fillRect(w / 2 - 14, h - 125, 28, 45);
+        cctx.beginPath();
+        cctx.arc(w / 2, h - 140, 13, 0, Math.PI * 2);
+        cctx.fill();
+    } else if (type === 'ENDING_2') {
+        cctx.fillStyle = '#1e293b';
+        cctx.fillRect(0, h - 50, w, 50);
+        for (let i = 0; i < 24; i++) {
+            cctx.fillStyle = '#eab308';
+            cctx.beginPath();
+            cctx.arc(w / 2 - 40 + (i % 6) * 16, h - 60 - Math.floor(i / 6) * 14, 11, 0, Math.PI * 2);
+            cctx.fill();
+        }
+    }
+}
+
+function updatePlayer(dt) {
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (stairCooldown > 0) stairCooldown -= dt;
+    if (player.kickCooldown > 0) player.kickCooldown = Math.max(0, player.kickCooldown - dt);
+    if (player.kickAnim > 0) player.kickAnim = Math.max(0, player.kickAnim - dt);
+    if (player.axeCooldown > 0) player.axeCooldown = Math.max(0, player.axeCooldown - dt);
+    if (player.axeAnim > 0) player.axeAnim = Math.max(0, player.axeAnim - dt);
+    if (player.energyTimer > 0) player.energyTimer = Math.max(0, player.energyTimer - dt);
+    if (player.slowDebuffTimer > 0) player.slowDebuffTimer = Math.max(0, player.slowDebuffTimer - dt);
+    if (player.dashAnimTimer > 0) player.dashAnimTimer = Math.max(0, player.dashAnimTimer - dt);
+    if (player.dashInvulnTimer > 0) player.dashInvulnTimer = Math.max(0, player.dashInvulnTimer - dt);
+    if (nightmareState.sandevistanTimer > 0) {
+        nightmareState.sandevistanTimer = Math.max(0, nightmareState.sandevistanTimer - dt);
+        if (nightmareState.sandevistanTimer <= 0) {
+            document.getElementById('game-container').classList.remove('sandevistan-active');
+        }
+    }
+    if (nightmareState.sandevistanCooldown > 0) {
+        nightmareState.sandevistanCooldown = Math.max(0, nightmareState.sandevistanCooldown - dt);
+    }
+    if (player.dashStacks < player.maxDashStacks) {
+        player.dashRechargeTimer += dt;
+        if (player.dashRechargeTimer >= 3.0) {
+            player.dashRechargeTimer -= 3.0;
+            player.dashStacks++;
+        }
+    } else {
+        player.dashRechargeTimer = 0;
+    }
+    if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - dt * 1.8);
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
+
+    if (bannerTimer > 0) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) document.getElementById('event-banner').style.display = 'none';
+    }
+
+    updateNightmareTimeline(dt);
+
+    const forcedBlackout = selectedDifficulty === 'nightmare' && nightmareState.min5Triggered && !nightmareState.min6Triggered;
+    if (!forcedBlackout) {
+        lightToggleTimer -= dt;
+        if (lightToggleTimer <= 0) {
+            schoolLightsOn = !schoolLightsOn;
+            lightToggleTimer = schoolLightsOn ? (10 + Math.random() * 5) : (7 + Math.random() * 4);
+            showBanner(
+                schoolLightsOn
+                    ? '💡 ไฟโรงเรียนเปิดแล้ว! (ลุงตาไม่ค่อยดี เดินย่องไม่วิ่งมีโอกาส 70% ผ่านได้)'
+                    : '🌑 ไฟโรงเรียนดับ! เปิดไฟฉายและระวังตาลุงคมขึ้น',
+                2.6
+            );
+        }
+    } else {
+        schoolLightsOn = false;
+    }
+
+    for (let drop of raindrops) {
+        drop.y += drop.speed * dt;
+        drop.x -= 45 * dt;
+        if (drop.y > 110) {
+            drop.y = 0;
+            drop.x = Math.random() * 140;
+        }
+        if (drop.x < 0) drop.x += 140;
+    }
+
+    for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+        muzzleFlashes[i].life -= dt;
+        if (muzzleFlashes[i].life <= 0) muzzleFlashes.splice(i, 1);
+    }
+
+    for (let crate of crates) {
+        if (Math.abs(crate.vx) > 2) {
+            crate.x = Math.max(70, Math.min(BUILDING_WIDTH - 70, crate.x + crate.vx * dt));
+            crate.vx *= Math.pow(0.03, dt);
+        } else {
+            crate.vx = 0;
+        }
+    }
+
+    if (keysDown['KeyW'] || keysDown['ArrowUp'] || touchState.up) {
+        tryUseStairs(1);
+    } else if (keysDown['KeyS'] || keysDown['ArrowDown'] || touchState.down) {
+        tryUseStairs(-1);
+    }
+
+    let moveDir = 0;
+    if (keysDown['KeyA'] || keysDown['ArrowLeft'] || touchState.left) moveDir -= 1;
+    if (keysDown['KeyD'] || keysDown['ArrowRight'] || touchState.right) moveDir += 1;
+
+    const wantsSprint = touchState.sprint || keysDown['ShiftLeft'] || keysDown['ShiftRight'];
+    const isMoving = moveDir !== 0 && !player.isHiding;
+    const isSprinting = isMoving && wantsSprint && (player.energyTimer > 0 || (!player.exhausted && player.stamina > 0));
+
+    if (isSprinting) {
+        if (player.energyTimer <= 0) {
+            player.stamina = Math.max(0, player.stamina - 34 * dt);
+            if (player.stamina === 0) player.exhausted = true;
+        }
+    } else {
+        player.stamina = Math.min(player.maxStamina, player.stamina + 22 * dt);
+        if (player.stamina > 28) player.exhausted = false;
+    }
+
+    if (player.flashlightOn) {
+        player.battery = Math.max(0, player.battery - 1.9 * dt);
+        if (player.battery === 0) {
+            player.flashlightOn = false;
+            sound.playClick();
+        }
+    }
+
+    if (isMoving) {
+        player.facing = moveDir;
+        const slowMult = player.slowDebuffTimer > 0 ? 0.65 : 1.0;
+        const dashMult = player.dashAnimTimer > 0 ? 2.15 : 1.0;
+        const speed = (isSprinting ? player.sprintSpeed : player.speed) * slowMult * dashMult;
+        moveHorizontal(player, moveDir * speed, dt, false);
+        if (player.z <= 0.1) {
+            player.walkAnim += dt * (isSprinting ? 14 : 9);
+            sound.playFootstep(isSprinting);
+        }
+    } else {
+        player.walkAnim = 0;
+    }
+
+    if (player.z > 0 || player.vz !== 0) {
+        player.z += player.vz * dt;
+        player.vz -= 1180 * dt;
+        if (player.z <= 0) {
+            player.z = 0;
+            player.vz = 0;
+        }
+    }
+
+    for (let item of items) {
+        if (item.collected || item.floor !== player.floor) continue;
+        if (Math.abs(player.x - item.x) < 38 && player.z < 55) {
+            item.collected = true;
+            sound.playPickup();
+
+            if (item.type === 'BAG') {
+                onCollectMoneyBag();
+            } else if (item.type === 'HEART') {
+                if (player.lives < player.maxLives) {
+                    player.lives++;
+                    showBanner(`💖 เก็บหัวใจ! เพิ่มชีวิตเป็น ${player.lives} / ${player.maxLives} ดวง`, 2.0);
+                } else {
+                    player.hp = player.maxHp;
+                    showBanner('💖 ชีวิตเต็ม 10 ดวงแล้ว! ฟื้นฟูเลือดเต็ม 100%', 1.8);
+                }
+            } else if (item.type === 'NEWSPAPER') {
+                nightmareState.hasNewspaper = true;
+                openDocumentModal(
+                    '📰 ประกาศข่าวหนังสือพิมพ์',
+                    'ข่าวด่วนท้องถิ่น: นาย "พล" ภารโรงประจำโรงเรียนร้างแห่งนี้ ได้หายตัวไปอย่างลึกลับขณะเข้าเวรยามกลางดึก ตำรวจค้นหาทุกซอกทุกมุมแต่ไม่พบร่องรอย คาดว่าอาจหลงติดอยู่ภายในอาคารเก่า...'
+                );
+            } else if (item.type === 'DIARY') {
+                nightmareState.hasDiary = true;
+                openDocumentModal('📔 สมุดไดอารี่ของลุง', nightmareState.diaryText);
+            } else if (item.type === 'AMULET') {
+                nightmareState.hasAmulet = true;
+                showBanner('📿 ได้รับสร้อยพระศักดิ์สิทธิ์! (ไอเทมสำคัญปลดล็อกฉากจบพิเศษ)', 2.8);
+            } else if (item.type === 'BREAD') {
+                player.hp = Math.min(player.maxHp, player.hp + 20);
+                showBanner('🍞 กินขนมปัง ฟื้นฟูเลือด +20%', 1.8);
+            } else if (item.type === 'ENERGY') {
+                player.energyTimer = 10.0;
+                player.exhausted = false;
+                player.stamina = 100;
+                showBanner('⚡ ดื่มน้ำชูกำลัง! วิ่งแรงไม่หมด 10 วินาที', 2.0);
+            } else if (item.type === 'BATTERY') {
+                player.battery = Math.min(player.maxBattery, player.battery + 60);
+                player.flashlightOn = true;
+                showBanner('🔋 เก็บถ่านไฟฉาย +60%', 1.6);
+            }
+        }
+    }
+
+    const promptEl = document.getElementById('action-prompt');
+    const action = findNearbyInteractable();
+    if (player.isHiding) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = 'กำลังซ่อนตัวในตู้ — กด [เปิด-ซ่อน] เพื่อออก';
+    } else if (action) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = action.type === 'STAIR_HINT' ? action.label : `กด [เปิด-ซ่อน] เพื่อ ${action.label}`;
+    } else {
+        promptEl.style.display = 'none';
+    }
+
+    updateHUD();
+    return isSprinting;
+}
+
+function openDocumentModal(title, body) {
+    gameState = 'PAUSED_MODAL';
+    document.getElementById('doc-title').textContent = title;
+    document.getElementById('doc-body').textContent = body;
+    document.getElementById('doc-modal').style.display = 'flex';
+}
+
+function updateHUD() {
+    const reqBags = getTargetBagCount();
+    const isNightmare = selectedDifficulty === 'nightmare';
+
+    if (isNightmare) {
+        document.getElementById('lives-display').textContent = `❤️×${player.lives}/${player.maxLives}`;
+    } else {
+        document.getElementById('lives-display').textContent = '❤️'.repeat(Math.max(0, player.lives)) + '🖤'.repeat(Math.max(0, 3 - player.lives));
+    }
+
+    document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
+    document.getElementById('battery-bar').style.width = `${(player.battery / player.maxBattery) * 100}%`;
+    document.getElementById('key-status').textContent = `💰 ${bagsCollected} / ${reqBags}`;
+
+    if (isNightmare && player.floor === NUM_FLOORS - 1) {
+        document.getElementById('floor-indicator').textContent = 'ชั้นดาดฟ้า';
+    } else {
+        document.getElementById('floor-indicator').textContent = `ชั้น ${player.floor + 1}`;
+    }
+
+    const lightPill = document.getElementById('light-badge-pill');
+    lightPill.textContent = schoolLightsOn ? '💡 ไฟเปิด' : '🌑 ไฟดับ';
+    lightPill.className = schoolLightsOn ? 'pill-badge pill-light-on' : 'pill-badge pill-light-off';
+
+    const kickLabel = document.getElementById('kick-cd-label');
+    const kickPill = document.getElementById('kick-pill');
+    if (player.kickCooldown > 0) {
+        const s = `${player.kickCooldown.toFixed(0)}s`;
+        kickLabel.textContent = s;
+        kickPill.textContent = `🦵 ถีบ: ${s}`;
+    } else {
+        kickLabel.textContent = 'พร้อม';
+        kickPill.textContent = '🦵 ถีบ: พร้อม';
+    }
+
+    if (isNightmare) {
+        const mins = Math.floor(elapsedNightmareSec / 60);
+        const secs = Math.floor(elapsedNightmareSec % 60);
+        document.getElementById('timer-pill').textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        const relicCount = (nightmareState.hasNewspaper ? 1 : 0) + (nightmareState.hasDiary ? 1 : 0) + (nightmareState.hasAmulet ? 1 : 0);
+        document.getElementById('relic-pill').textContent = `📜 ${relicCount}/3${nightmareState.hasAmulet ? ' 📿' : ''}`;
+
+        if (nightmareState.axeCollected) {
+            const axeLabel = document.getElementById('axe-cd-label');
+            const axePill = document.getElementById('axe-pill');
+            if (player.axeCooldown > 0) {
+                const as = `${player.axeCooldown.toFixed(1)}s`;
+                axeLabel.textContent = as;
+                axePill.textContent = `🪓 ขวาน: ${as}`;
+            } else {
+                axeLabel.textContent = 'พร้อม';
+                axePill.textContent = '🪓 ขวาน: พร้อม';
+            }
+        }
+    }
+}
+
+function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.fillStyle = '#040508';
+    ctx.fillRect(0, 0, w, h);
+
+    const playerGroundY = getFloorGroundY(player.floor);
+    const shakeX = (Math.random() - 0.5) * screenShake;
+    const shakeY = (Math.random() - 0.5) * screenShake;
+
+    const lookOffset = player.lookPan * (w * 0.45);
+    const rawCamX = w / 2 - (player.x + lookOffset);
+    const camX = Math.max(w - BUILDING_WIDTH - 40, Math.min(40, rawCamX)) + shakeX;
+    const camY = h * 0.68 - playerGroundY + shakeY;
+
+    ctx.save();
+    ctx.translate(camX, camY);
+
+    const isNightmare = selectedDifficulty === 'nightmare';
+
+    for (let f = 0; f < NUM_FLOORS; f++) {
+        const groundY = getFloorGroundY(f);
+        const ceilY = groundY - FLOOR_HEIGHT;
+        const isRoof = isNightmare && f === NUM_FLOORS - 1;
+
+        if (isRoof) {
+            const roofGrad = ctx.createLinearGradient(0, ceilY, 0, groundY);
+            roofGrad.addColorStop(0, '#060b14');
+            roofGrad.addColorStop(1, '#111827');
+            ctx.fillStyle = roofGrad;
+            ctx.fillRect(0, ceilY, BUILDING_WIDTH, FLOOR_HEIGHT);
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(24, groundY - 46, BUILDING_WIDTH - 48, 34);
+            for (let rx = 40; rx < BUILDING_WIDTH - 40; rx += 40) {
+                ctx.beginPath();
+                ctx.moveTo(rx, groundY - 46);
+                ctx.lineTo(rx, groundY - 12);
+                ctx.stroke();
+            }
+        } else {
+            const wallGrad = ctx.createLinearGradient(0, ceilY, 0, groundY);
+            wallGrad.addColorStop(0, schoolLightsOn ? '#1e2636' : '#12161f');
+            wallGrad.addColorStop(0.7, schoolLightsOn ? '#283247' : '#191f2c');
+            wallGrad.addColorStop(1, schoolLightsOn ? '#181e2b' : '#0f131a');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, ceilY, BUILDING_WIDTH, FLOOR_HEIGHT);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+            for (let wx = 40; wx < BUILDING_WIDTH; wx += 60) {
+                ctx.fillRect(wx, ceilY + 12, 16, FLOOR_HEIGHT - 24);
+            }
+
+            for (let winX = 280; winX < BUILDING_WIDTH - 180; winX += 420) {
+                const winY = ceilY + 34;
+                const winW = 130;
+                const winH = 95;
+
+                ctx.fillStyle = '#091526';
+                ctx.fillRect(winX, winY, winW, winH);
+
+                const moonGrad = ctx.createRadialGradient(winX + 95, winY + 25, 4, winX + 95, winY + 25, 65);
+                moonGrad.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
+                moonGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                ctx.fillStyle = moonGrad;
+                ctx.fillRect(winX, winY, winW, winH);
+
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let drop of raindrops) {
+                    const rx = winX + (drop.x % (winW - 10));
+                    const ry = winY + (drop.y % (winH - 12));
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 3, ry + 10);
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(winX, winY, winW, winH);
+                ctx.beginPath();
+                ctx.moveTo(winX + winW / 2, winY);
+                ctx.lineTo(winX + winW / 2, winY + winH);
+                ctx.moveTo(winX, winY + winH / 2);
+                ctx.lineTo(winX + winW, winY + winH / 2);
+                ctx.stroke();
+            }
+        }
+
+        ctx.fillStyle = '#27303f';
+        ctx.fillRect(0, groundY - 12, BUILDING_WIDTH, 14);
+        if (!isRoof) {
+            ctx.fillStyle = '#0b0e14';
+            ctx.fillRect(0, ceilY, BUILDING_WIDTH, 10);
+        }
+    }
+
+    ctx.fillStyle = '#1e2430';
+    ctx.fillRect(0, 0, 24, NUM_FLOORS * FLOOR_HEIGHT);
+    ctx.fillRect(BUILDING_WIDTH - 24, 0, 24, NUM_FLOORS * FLOOR_HEIGHT);
+
+    for (let s of STAIRS) {
+        const lowerGroundY = getFloorGroundY(s.fromFloor) - 12;
+        const upperGroundY = getFloorGroundY(s.toFloor) - 12;
+
+        ctx.fillStyle = 'rgba(5, 7, 12, 0.75)';
+        ctx.fillRect(s.x - 42, upperGroundY, 84, FLOOR_HEIGHT);
+
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(s.x - 36, lowerGroundY);
+        ctx.lineTo(s.x + 36, upperGroundY);
+        ctx.stroke();
+
+        const steps = 10;
+        ctx.fillStyle = '#94a3b8';
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const sx = (s.x - 36) + t * 72;
+            const sy = lowerGroundY - t * FLOOR_HEIGHT;
+            ctx.fillRect(sx - 8, sy - 2, 16, 4);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(s.x - 24, lowerGroundY - 148, 48, 22);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(s.x - 24, lowerGroundY - 148, 48, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 11px Chakra Petch';
+        ctx.textAlign = 'center';
+        const nextLabel = (isNightmare && s.toFloor === NUM_FLOORS - 1) ? 'ดาดฟ้า▲' : `บันได ${s.fromFloor + 1}▲`;
+        ctx.fillText(nextLabel, s.x, lowerGroundY - 133);
+    }
+
+    {
+        const reqBags = getTargetBagCount();
+        const exitGroundY = getFloorGroundY(0) - 12;
+        const unlocked = bagsCollected >= reqBags || (isNightmare && nightmareState.min5Triggered && bagsCollected >= 40);
+        ctx.fillStyle = unlocked ? '#14532d' : '#450a0a';
+        ctx.fillRect(EXIT_X - 38, exitGroundY - 128, 76, 128);
+
+        ctx.strokeStyle = unlocked ? '#4ade80' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(EXIT_X - 38, exitGroundY - 128, 76, 128);
+        for (let bx = EXIT_X - 24; bx <= EXIT_X + 24; bx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(bx, exitGroundY - 128);
+            ctx.lineTo(bx, exitGroundY);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = unlocked ? '#22c55e' : '#dc2626';
+        ctx.fillRect(EXIT_X - 30, exitGroundY - 152, 60, 18);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px Chakra Petch';
+        ctx.textAlign = 'center';
+        ctx.fillText(unlocked ? 'ทางออกเปิด' : 'ทางออกล็อก', EXIT_X, exitGroundY - 139);
+    }
+
+    if (bagsCollected >= getTargetBagCount()) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 10]);
+        ctx.lineDashOffset = -(performance.now() * 0.06) % 26;
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 14;
+
+        ctx.beginPath();
+        const py = getFloorGroundY(player.floor) - 24;
+        ctx.moveTo(player.x, py);
+
+        if (player.floor > 0) {
+            let bestStair = STAIRS[0];
+            let bestD = Infinity;
+            for (let s of STAIRS) {
+                if (s.toFloor === player.floor && Math.abs(player.x - s.x) < bestD) {
+                    bestD = Math.abs(player.x - s.x);
+                    bestStair = s;
+                }
+            }
+            ctx.lineTo(bestStair.x, py);
+            ctx.lineTo(bestStair.x, getFloorGroundY(bestStair.fromFloor) - 24);
+        }
+        ctx.lineTo(EXIT_X, getFloorGroundY(0) - 24);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    for (let locker of LOCKERS) {
+        const gY = getFloorGroundY(locker.floor) - 12;
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(locker.x - 24, gY - 116, 48, 116);
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(locker.x - 24, gY - 116, 48, 116);
+
+        ctx.fillStyle = '#93c5fd';
+        for (let vy = gY - 102; vy <= gY - 86; vy += 6) {
+            ctx.fillRect(locker.x - 14, vy, 28, 2);
+        }
+        ctx.fillRect(locker.x + 14, gY - 58, 4, 14);
+    }
+
+    if (isNightmare) {
+        for (let drw of DRAWERS) {
+            const gY = getFloorGroundY(drw.floor) - 12;
+            ctx.fillStyle = drw.searched ? '#292524' : '#57534e';
+            ctx.fillRect(drw.x - 20, gY - 46, 40, 46);
+            ctx.strokeStyle = drw.searched ? '#57534e' : '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(drw.x - 20, gY - 46, 40, 46);
+            ctx.beginPath();
+            ctx.moveTo(drw.x - 20, gY - 23);
+            ctx.lineTo(drw.x + 20, gY - 23);
+            ctx.stroke();
+            ctx.fillStyle = drw.searched ? '#78716c' : '#fde047';
+            ctx.fillRect(drw.x - 4, gY - 36, 8, 3);
+            ctx.fillRect(drw.x - 4, gY - 14, 8, 3);
+        }
+    }
+
+    for (let door of doors) {
+        const gY = getFloorGroundY(door.floor) - 12;
+        if (!door.isOpen) {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(door.x - 8, gY - 124, 16, 124);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(door.x - 8, gY - 124, 16, 124);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(door.x - 4, gY - 58, 3, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(door.x - 24, gY - 124, 48, 124);
+        }
+    }
+
+    for (let crate of crates) {
+        const gY = getFloorGroundY(crate.floor) - 12;
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(crate.x - 20, gY - 36, 40, 36);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(crate.x - 20, gY - 36, 40, 36);
+        ctx.beginPath();
+        ctx.moveTo(crate.x - 20, gY - 36);
+        ctx.lineTo(crate.x + 20, gY);
+        ctx.stroke();
+    }
+
+    for (let trap of laserTraps) {
+        if (trap.triggered) continue;
+        const gY = getFloorGroundY(trap.floor) - 12;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(trap.x, gY - 4);
+        ctx.lineTo(trap.x, gY - 58);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(trap.x, gY - 34, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (trap.isExplosive) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(trap.x, gY - 2, 11, Math.PI, 0);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    const bob = Math.sin(performance.now() * 0.006) * 4;
+    for (let item of items) {
+        const gY = getFloorGroundY(item.floor) - 12;
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(item.x - 28, gY - 36, 56, 6);
+        ctx.fillRect(item.x - 22, gY - 30, 5, 30);
+        ctx.fillRect(item.x + 17, gY - 30, 5, 30);
+
+        if (item.collected) continue;
+
+        const iy = gY - 48 + bob;
+        if (item.type === 'BAG') {
+            ctx.fillStyle = '#eab308';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(item.x, iy + 2, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ca8a04';
+            ctx.fillRect(item.x - 5, iy - 12, 10, 5);
+            ctx.fillStyle = '#422006';
+            ctx.font = 'bold 11px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('฿', item.x, iy + 6);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'HEART') {
+            ctx.fillStyle = '#f43f5e';
+            ctx.shadowColor = '#fb7185';
+            ctx.shadowBlur = 12;
+            ctx.font = 'bold 16px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('❤️', item.x, iy + 6);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'NEWSPAPER') {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(item.x - 10, iy - 8, 20, 15);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 9px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('ข่าว', item.x, iy + 3);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'DIARY') {
+            ctx.fillStyle = '#7f1d1d';
+            ctx.shadowColor = '#f87171';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(item.x - 9, iy - 10, 18, 20);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = 'bold 9px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('พล', item.x, iy + 4);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'AMULET') {
+            ctx.fillStyle = '#facc15';
+            ctx.shadowColor = '#fef08a';
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.arc(item.x, iy, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#78350f';
+            ctx.font = 'bold 10px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('พระ', item.x, iy + 3);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'BREAD') {
+            ctx.fillStyle = '#d97706';
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.ellipse(item.x, iy, 12, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(item.x - 5, iy - 4, 2, 7);
+            ctx.fillRect(item.x + 3, iy - 4, 2, 7);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'ENERGY') {
+            ctx.fillStyle = '#22c55e';
+            ctx.shadowColor = '#4ade80';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(item.x - 6, iy - 9, 12, 18);
+            ctx.fillStyle = '#ecfdf5';
+            ctx.font = 'bold 10px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡', item.x, iy + 4);
+            ctx.shadowBlur = 0;
+        } else if (item.type === 'BATTERY') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(item.x - 6, iy - 8, 12, 16);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(item.x - 3, iy - 11, 6, 3);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    if (isNightmare && nightmareState.axeSpawned && !nightmareState.axeCollected) {
+        const gY = getFloorGroundY(nightmareState.axeFloor) - 12;
+        const ay = gY - 26 + bob;
+        ctx.save();
+        ctx.translate(nightmareState.axeX, ay);
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-12, 12);
+        ctx.lineTo(12, -12);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(4, -14);
+        ctx.lineTo(18, -6);
+        ctx.lineTo(10, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    if (isNightmare && nightmareState.redGlowTimer > 0) {
+        const markerGroundY = getFloorGroundY(nightmareState.redGlowFloor) - 12 - nightmareState.redGlowZ;
+        const pulse = 1 + Math.sin(performance.now() * 0.024) * 0.14;
+        ctx.save();
+        ctx.translate(nightmareState.redGlowX, markerGroundY);
+        const beaconGrad = ctx.createRadialGradient(0, -45, 6, 0, -45, 92 * pulse);
+        beaconGrad.addColorStop(0, 'rgba(255, 36, 36, 0.95)');
+        beaconGrad.addColorStop(0.55, 'rgba(220, 38, 38, 0.52)');
+        beaconGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = beaconGrad;
+        ctx.beginPath();
+        ctx.arc(0, -45, 92 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff3b3b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -2, 26 * pulse, 7 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 12px Chakra Petch';
+        ctx.textAlign = 'center';
+        ctx.fillText('🔴 จุดที่ลุงกำลังไป', 0, -104);
+        ctx.restore();
+    }
+
+    for (let gObj of ghosts) {
+        if (gObj.dissolved) continue;
+
+        let gY = getFloorGroundY(gObj.floor) - 12;
+        if (gObj.onStairs) {
+            const fromY = getFloorGroundY(gObj.stairFromFloor) - 12;
+            const toY = getFloorGroundY(gObj.stairToFloor) - 12;
+            gY = fromY + (toY - fromY) * gObj.stairProgress;
+        }
+
+        const f = gObj.facing;
+        ctx.save();
+        ctx.translate(gObj.x, gY);
+
+        if (gObj.defeated) {
+            ctx.rotate(Math.PI / 2);
+            ctx.translate(-14, 0);
+        }
+
+        const aura = ctx.createRadialGradient(0, -45, 6, 0, -45, 52);
+        aura.addColorStop(0, gObj.hasShotgun ? 'rgba(239, 68, 68, 0.45)' : 'rgba(248, 113, 113, 0.25)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -45, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-4, -30);
+        ctx.lineTo(-7, 0);
+        ctx.moveTo(4, -30);
+        ctx.lineTo(7, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = gObj.state === 'STUNNED' ? '#64748b' : '#94a3b8';
+        ctx.beginPath();
+        ctx.ellipse(f * 5, -46, 15, 21, f * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-10, -34, 22, 7);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(f * 15, -66, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff1e1e';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(f * 21, -68, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (gObj.hasShotgun && !gObj.caneOnly) {
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(f * 8, -48);
+            ctx.lineTo(f * (38 + (gObj.swingAnim > 0 ? 10 : 0)), -52);
+            ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(f * 12, -48);
+            ctx.lineTo(f * (22 + (gObj.swingAnim > 0 ? 18 : 0)), 0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(f * 7, -48);
+            ctx.lineTo(f * 17, -48);
+            ctx.stroke();
+        }
+
+        if (isNightmare && nightmareState.min6Triggered && !gObj.defeated) {
+            const barW = 54;
+            const barH = 7;
+            const ratio = Math.max(0, gObj.hp / gObj.maxHp);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.fillRect(-barW / 2, -104, barW, barH);
+            ctx.fillStyle = gObj.isFake ? '#f59e0b' : '#ef4444';
+            ctx.fillRect(-barW / 2 + 1, -103, (barW - 2) * ratio, barH - 2);
+            ctx.font = 'bold 10px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(`${Math.ceil(gObj.hp)}%`, 0, -108);
+        }
+
+        if (gObj.windupTimer > 0 && !gObj.defeated) {
+            const totalW = gObj.windupAction === 'SHOTGUN' ? (isNightmare ? 0.3 : 0.5) : (isNightmare ? 0.2 : 0.3);
+            const isRedStage = gObj.windupTimer <= totalW * 0.45;
+            const starSize = isNightmare && nightmareState.hasAmulet ? 16 : 11;
+            ctx.save();
+            ctx.translate(f * 26, -56);
+            ctx.fillStyle = isRedStage ? '#ef4444' : '#ffffff';
+            ctx.shadowColor = isRedStage ? '#ff2a2a' : '#f8fafc';
+            ctx.shadowBlur = isRedStage ? 18 : 10;
+            ctx.beginPath();
+            for (let p = 0; p < 10; p++) {
+                const rad = p % 2 === 0 ? starSize : starSize * 0.42;
+                const ang = (p * Math.PI) / 5;
+                if (p === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+                else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        if (gObj.speechText && gObj.speechTimer > 0 && !gObj.defeated) {
+            ctx.font = 'bold 16px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.strokeText(gObj.speechText, 0, -120);
+            ctx.fillStyle = gObj.hasShotgun ? '#fca5a5' : '#fef08a';
+            ctx.fillText(gObj.speechText, 0, -120);
+        }
+
+        ctx.restore();
+    }
+
+    for (let mf of muzzleFlashes) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.beginPath();
+        ctx.arc(mf.x, mf.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (!player.isHiding) {
+        const gY = getFloorGroundY(player.floor) - 12 - player.z;
+        const bobStep = Math.abs(Math.sin(player.walkAnim)) * 4;
+
+        ctx.save();
+        ctx.translate(player.x, gY);
+
+        if (player.invulnTimer <= 0 || Math.floor(player.invulnTimer * 12) % 2 === 0) {
+            const legSwing = Math.sin(player.walkAnim) * 10;
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -34 - bobStep);
+            ctx.lineTo(-legSwing, -4);
+            ctx.moveTo(0, -34 - bobStep);
+            ctx.lineTo(legSwing, -4);
+            ctx.stroke();
+
+            if (player.kickAnim > 0) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(0, -34 - bobStep);
+                ctx.lineTo(player.facing * 36, -32 - bobStep);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.roundRect(-10, -68 - bobStep, 20, 36, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-10, -42 - bobStep, 20, 5);
+
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.arc(player.facing * 1, -80 - bobStep, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(player.facing === 1 ? 2 : -10, -83 - bobStep, 8, 4);
+
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, -58 - bobStep);
+            ctx.lineTo(player.facing * 16, -54 - bobStep);
+            ctx.stroke();
+
+            if (isNightmare && nightmareState.axeCollected) {
+                const swingAngle = player.axeAnim > 0 ? player.facing * 0.9 : 0;
+                ctx.save();
+                ctx.translate(player.facing * 16, -54 - bobStep);
+                ctx.rotate(swingAngle);
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(player.facing * 18, -18);
+                ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(player.facing === 1 ? 12 : -22, -23, 10, 8);
+                ctx.restore();
+            } else {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(player.facing === 1 ? 14 : -24, -57 - bobStep, 10, 5);
+            }
+        }
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    renderLighting(w, h, camX, camY);
+
+    if (damageFlash > 0) {
+        ctx.fillStyle = `rgba(220, 38, 38, ${damageFlash * 0.45})`;
+        ctx.fillRect(0, 0, w, h);
+    }
+}
+
+function renderLighting(w, h, camX, camY) {
+    lightCtx.globalCompositeOperation = 'source-over';
+    lightCtx.fillStyle = schoolLightsOn ? 'rgba(2, 3, 6, 0.22)' : 'rgba(2, 3, 6, 0.95)';
+    lightCtx.fillRect(0, 0, w, h);
+
+    lightCtx.globalCompositeOperation = 'destination-out';
+
+    const pGroundY = getFloorGroundY(player.floor) - 12 - player.z;
+    const screenPX = player.x + camX;
+    const screenPY = (pGroundY - 56) + camY;
+
+    const ambientRadius = player.isHiding ? 55 : 105;
+    const ambientGrad = lightCtx.createRadialGradient(
+        screenPX, screenPY, 10,
+        screenPX, screenPY, ambientRadius
+    );
+    ambientGrad.addColorStop(0, 'rgba(0,0,0,0.92)');
+    ambientGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = ambientGrad;
+    lightCtx.beginPath();
+    lightCtx.arc(screenPX, screenPY, ambientRadius, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    const time = performance.now() * 0.005;
+    for (let lamp of CEILING_LIGHTS) {
+        if (!schoolLightsOn) {
+            const flicker = Math.sin(time * 3 + lamp.phase) * Math.cos(time * 7 + lamp.phase);
+            if (flicker < -0.55) continue;
+        }
+
+        const lx = lamp.x + camX;
+        const ly = (getFloorGroundY(lamp.floor) - FLOOR_HEIGHT + 16) + camY;
+        if (lx < -160 || lx > w + 160 || ly < -160 || ly > h + 160) continue;
+
+        const radius = schoolLightsOn ? 230 : 145;
+        const lampGrad = lightCtx.createRadialGradient(lx, ly, 5, lx, ly + 50, radius);
+        lampGrad.addColorStop(0, schoolLightsOn ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.48)');
+        lampGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        lightCtx.fillStyle = lampGrad;
+        lightCtx.beginPath();
+        lightCtx.arc(lx, ly + 40, radius, 0, Math.PI * 2);
+        lightCtx.fill();
+    }
+
+    if (player.flashlightOn && player.battery > 0 && !player.isHiding) {
+        const maxRange = player.battery < 20 ? 310 : 450;
+        const beamLen = getFlashlightBeamLength(player.floor, player.x, player.facing, maxRange);
+        const startX = screenPX + player.facing * 18;
+        const startY = screenPY;
+        const endX = startX + player.facing * beamLen;
+        const spreadY = beamLen * 0.34;
+
+        const lowFlicker = player.battery < 15 && Math.random() < 0.22 ? 0.45 : 1.0;
+
+        const coneGrad = lightCtx.createLinearGradient(startX, startY, endX, startY);
+        coneGrad.addColorStop(0, `rgba(0,0,0,${0.98 * lowFlicker})`);
+        coneGrad.addColorStop(0.75, `rgba(0,0,0,${0.72 * lowFlicker})`);
+        coneGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+        lightCtx.fillStyle = coneGrad;
+        lightCtx.beginPath();
+        lightCtx.moveTo(startX, startY - 6);
+        lightCtx.lineTo(endX, startY - spreadY);
+        lightCtx.lineTo(endX, startY + spreadY);
+        lightCtx.lineTo(startX, startY + 6);
+        lightCtx.closePath();
+        lightCtx.fill();
+    }
+
+    ctx.drawImage(lightCanvas, 0, 0);
+
+    if (player.flashlightOn && player.battery > 0 && !player.isHiding) {
+        const maxRange = player.battery < 20 ? 310 : 450;
+        const beamLen = getFlashlightBeamLength(player.floor, player.x, player.facing, maxRange);
+        const startX = screenPX + player.facing * 18;
+        const startY = screenPY;
+        const endX = startX + player.facing * beamLen;
+        const spreadY = beamLen * 0.34;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const tintGrad = ctx.createLinearGradient(startX, startY, endX, startY);
+        tintGrad.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+        tintGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = tintGrad;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY - 6);
+        ctx.lineTo(endX, startY - spreadY);
+        ctx.lineTo(endX, startY + spreadY);
+        ctx.lineTo(startX, startY + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+function startGame() {
+    sound.init();
+    resetGame();
+    gameState = 'PLAYING';
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('mode-select-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    document.getElementById('cutscene-screen').style.display = 'none';
+    document.getElementById('doc-modal').style.display = 'none';
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    document.getElementById('top-gear-btn').style.display = 'flex';
+    lastTimestamp = performance.now();
+}
+
+function gameOver(reason) {
+    gameState = 'GAMEOVER';
+    document.getElementById('gameover-title').textContent = 'โจรสิ้นท่า...';
+    document.getElementById('gameover-reason').textContent = reason;
+    document.getElementById('gameover-screen').style.display = 'flex';
+}
+
+function winGame() {
+    gameState = 'WIN';
+    const cfg = DIFFICULTIES[selectedDifficulty];
+    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+    document.getElementById('win-title').textContent = 'ปล้นสำเร็จ!';
+    document.getElementById('win-stats').textContent = `โหมด${cfg.label}: เก็บถุงเงินครบ ${cfg.bags} ถุงและหนีออกจากโรงเรียนได้ในเวลา ${elapsedSec} วินาที!`;
+    document.getElementById('win-screen').style.display = 'flex';
+}
+
+function returnToMenu() {
+    gameState = 'START';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    document.getElementById('cutscene-screen').style.display = 'none';
+    document.getElementById('doc-modal').style.display = 'none';
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    document.getElementById('top-gear-btn').style.display = 'none';
+    document.getElementById('mode-select-screen').style.display = 'none';
+    document.getElementById('history-modal').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+}
+
+function gameLoop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    if (gameState === 'PLAYING') {
+        const sprinting = updatePlayer(dt);
+        updateAllGhosts(dt, sprinting);
+        render();
+    } else if (gameState === 'PAUSED_MODAL') {
+        render();
+    } else if (gameState === 'CUTSCENE') {
+        renderCutsceneCanvas(dt);
+    } else if (gameState === 'START') {
+        render();
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedDifficulty = btn.dataset.mode;
+        updateHUD();
+    });
+});
+
+document.getElementById('doc-close-btn').addEventListener('click', () => {
+    document.getElementById('doc-modal').style.display = 'none';
+    gameState = 'PLAYING';
+    lastTimestamp = performance.now();
+});
+
+document.getElementById('choice-cancel-btn').addEventListener('click', () => {
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    gameState = 'PLAYING';
+    lastTimestamp = performance.now();
+});
+
+document.getElementById('choice-kill-btn').addEventListener('click', () => {
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    const fakeAlive = ghosts.length > 1 && !ghosts[1].dissolved;
+
+    if (fakeAlive) {
+        if (nightmareState.hasAmulet) {
+            triggerNightmareEnding('ENDING_5');
+        } else {
+            triggerNightmareEnding('BAD_ENDING_MISTAKE');
+        }
+    } else {
+        triggerNightmareEnding('ENDING_3');
+    }
+});
+
+document.getElementById('choice-amulet-btn').addEventListener('click', () => {
+    document.getElementById('uncle-choice-modal').style.display = 'none';
+    const fakeAlive = ghosts.length > 1 && !ghosts[1].dissolved;
+
+    if (fakeAlive) {
+        triggerNightmareEnding('ENDING_4');
+    } else if (bagsCollected >= 80) {
+        triggerNightmareEnding('TRUE_ENDING_MONEY');
+    } else {
+        triggerNightmareEnding('TRUE_ENDING');
+    }
+});
+
+window.addEventListener('keydown', (e) => {
+    keysDown[e.code] = true;
+    if (e.code === 'KeyF') toggleFlashlight();
+    if (e.code === 'KeyE') triggerInteract();
+    if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+    }
+    if (e.code === 'KeyK') triggerKick();
+    if (e.code === 'KeyJ') triggerAxeAttack();
+});
+
+window.addEventListener('keyup', (e) => {
+    keysDown[e.code] = false;
+});
+
+function bindHoldButton(btnId, stateKey) {
+    const btn = document.getElementById(btnId);
+    const press = (e) => {
+        if (e.cancelable) e.preventDefault();
+        sound.init();
+        touchState[stateKey] = true;
+        btn.classList.add('active');
+    };
+    const release = (e) => {
+        if (e.cancelable) e.preventDefault();
+        touchState[stateKey] = false;
+        btn.classList.remove('active');
+    };
+
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release);
+    btn.addEventListener('touchcancel', release);
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+}
+
+bindHoldButton('btn-left', 'left');
+bindHoldButton('btn-right', 'right');
+bindHoldButton('btn-up', 'up');
+bindHoldButton('btn-down', 'down');
+bindHoldButton('btn-sprint', 'sprint');
+
+function bindTapButton(btnId, handler) {
+    const btn = document.getElementById(btnId);
+    btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        sound.init();
+        handler();
+    }, { passive: false });
+    btn.addEventListener('click', (e) => {
+        if (e.pointerType !== 'touch') {
+            sound.init();
+            handler();
+        }
+    });
+}
+
+bindTapButton('btn-axe', triggerAxeAttack);
+bindTapButton('btn-jump', triggerJump);
+bindTapButton('btn-kick', triggerKick);
+bindTapButton('btn-flashlight', toggleFlashlight);
+bindTapButton('btn-interact', triggerInteract);
+
+const lookStickEl = document.getElementById('look-joystick');
+const lookKnobEl = document.getElementById('look-knob');
+
+function updateLookJoystick(clientX) {
+    const rect = lookStickEl.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const raw = (clientX - centerX) / lookJoystick.maxRadius;
+    const clamped = Math.max(-1, Math.min(1, raw));
+    player.lookPan = clamped;
+    lookKnobEl.style.transform = `translate(${(clamped * lookJoystick.maxRadius).toFixed(1)}px, 0px)`;
+}
+
+function resetLookJoystick() {
+    lookJoystick.active = false;
+    lookJoystick.pointerId = null;
+    player.lookPan = 0;
+    lookKnobEl.style.transform = 'translate(0px, 0px)';
+}
+
+lookStickEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.init();
+    lookJoystick.active = true;
+    lookJoystick.pointerId = e.pointerId;
+    lookStickEl.setPointerCapture(e.pointerId);
+    updateLookJoystick(e.clientX);
+});
+
+lookStickEl.addEventListener('pointermove', (e) => {
+    if (!lookJoystick.active || e.pointerId !== lookJoystick.pointerId) return;
+    updateLookJoystick(e.clientX);
+});
+
+lookStickEl.addEventListener('pointerup', (e) => {
+    if (e.pointerId === lookJoystick.pointerId) resetLookJoystick();
+});
+
+lookStickEl.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === lookJoystick.pointerId) resetLookJoystick();
+});
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('retry-btn').addEventListener('click', returnToMenu);
+document.getElementById('win-retry-btn').addEventListener('click', returnToMenu);
+
+function renderHistoryModal() {
+    const listEl = document.getElementById('history-list');
+    listEl.innerHTML = '';
+    const keys = Object.keys(ENDING_CATALOG).filter(k => unlockedEndings[k]);
+    if (keys.length === 0) {
+        const emptyMsg = document.createElement('div');
+        emptyMsg.style.cssText = 'color:#94a3b8; font-size:13px; padding:12px; text-align:center;';
+        emptyMsg.textContent = 'ยังไม่มีฉากจบที่ปลดล็อก — ลองเล่นและพิชิตฉากจบต่างๆ เพื่อเปิดดูคัตซีนย้อนหลัง!';
+        listEl.appendChild(emptyMsg);
+        return;
+    }
+    for (const k of keys) {
+        const info = ENDING_CATALOG[k];
+        const btn = document.createElement('button');
+        btn.className = 'history-item-btn';
+        btn.innerHTML = `<span>${info.title}</span><span>▶ ดูคัตซีน</span>`;
+        btn.addEventListener('click', () => {
+            document.getElementById('history-modal').style.display = 'none';
+            const csScreen = document.getElementById('cutscene-screen');
+            document.getElementById('cutscene-title').textContent = info.title;
+            document.getElementById('cutscene-caption').textContent = info.caption;
+            const skipBtn = document.getElementById('cutscene-skip-btn');
+            skipBtn.style.display = 'inline-block';
+            skipBtn.textContent = 'กลับหน้า History';
+            skipBtn.onclick = () => {
+                csScreen.style.display = 'none';
+                gameState = 'START';
+                renderHistoryModal();
+                document.getElementById('history-modal').style.display = 'flex';
+            };
+            nightmareState.cutsceneType = k;
+            nightmareState.cutsceneAnimTimer = 0;
+            gameState = 'CUTSCENE';
+            csScreen.style.display = 'flex';
+        });
+        listEl.appendChild(btn);
+    }
+}
+
+document.getElementById('open-mode-select-btn').addEventListener('click', () => {
+    sound.init();
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('mode-select-screen').style.display = 'none';
+    document.getElementById('mode-select-screen').style.display = 'flex';
+});
+
+document.getElementById('back-to-main-from-mode-btn').addEventListener('click', () => {
+    document.getElementById('mode-select-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+});
+
+document.getElementById('open-history-btn').addEventListener('click', () => {
+    sound.init();
+    renderHistoryModal();
+    document.getElementById('history-modal').style.display = 'flex';
+});
+
+document.getElementById('close-history-btn').addEventListener('click', () => {
+    document.getElementById('history-modal').style.display = 'none';
+});
+
+document.getElementById('exit-game-btn').addEventListener('click', () => {
+    try { window.close(); } catch (e) {}
+    showBanner('ปิดหน้าต่างเกมหรือกดปิดแท็บเบราว์เซอร์เพื่อออกจากเกม', 2.4);
+});
+
+document.getElementById('top-gear-btn').addEventListener('click', () => {
+    returnToMenu();
+});
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && gameState !== 'START') {
+        returnToMenu();
+    }
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+        triggerPlayerDash(player.facing);
+    }
+    if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'KeyE') {
+        registerSoundEvent(player.x, player.floor, e.code === 'KeyE');
+    }
+    if (e.code === 'Space' && !e.repeat) {
+        registerSoundEvent(player.x, player.floor, true);
+    }
+});
+
+document.getElementById('btn-sprint').addEventListener('touchstart', () => {
+    triggerPlayerDash(player.facing);
+}, { passive: true });
+document.getElementById('btn-sprint').addEventListener('mousedown', () => {
+    triggerPlayerDash(player.facing);
+});
+
+resetGame();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
